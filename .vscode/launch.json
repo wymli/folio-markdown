@@ -1,0 +1,17 @@
+/*
+ * Date: 2026-12-11
+ * Editor: weimingli (weimingli@chaocanshu.ai)
+ * Model: gpt-6.2-astra @xhigh
+ * Agent: codex
+ *
+ * Description: 启动 Extension Development Host。
+ */
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "name": "Folio Markdown",
+    "type": "extensionHost",
+    "request": "launch",
+    "args": ["--extensionDevelopmentPath=${workspaceFolder}"]
+  }]
+}

@@ -1,0 +1,282 @@
+{
+  "name": "folio-markdown",
+  "displayName": "Folio Markdown",
+  "description": "Local Markdown preview and in-place editor for VS Code, compatible with GitLab Flavored Markdown.",
+  "version": "0.6.36",
+  "publisher": "weimingli",
+  "license": "MIT",
+  "icon": "icons/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wymli/folio-markdown.git"
+  },
+  "homepage": "https://github.com/wymli/folio-markdown#readme",
+  "bugs": {
+    "url": "https://github.com/wymli/folio-markdown/issues"
+  },
+  "galleryBanner": {
+    "color": "#1a3930",
+    "theme": "dark"
+  },
+  "keywords": [
+    "markdown",
+    "preview",
+    "editor",
+    "wysiwyg",
+    "gitlab",
+    "mermaid",
+    "diff",
+    "katex",
+    "table"
+  ],
+  "x-file-header": {
+    "date": "2026-12-11",
+    "editor": "weimingli (weimingli@chaocanshu.ai)",
+    "model": "gpt-6.2-astra @xhigh",
+    "agent": "codex",
+    "description": "VS Code extension manifest"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Formatters",
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "受限模式仅加载本地文档资源。"
+    }
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "folio.markdown",
+        "displayName": "Folio Markdown",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          },
+          {
+            "filenamePattern": "*.mdown"
+          },
+          {
+            "filenamePattern": "*.MD"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "folio.restoreImages",
+        "title": "Folio Markdown: 恢复图片"
+      },
+      {
+        "command": "folio.open",
+        "title": "Folio Markdown: 打开渲染编辑器",
+        "icon": {
+          "light": "icons/folio-light.svg",
+          "dark": "icons/folio-dark.svg"
+        }
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "folio.open",
+          "when": "resourceLangId == markdown && activeCustomEditorId != folio.markdown",
+          "group": "navigation@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "folio.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@5"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Folio Markdown",
+      "properties": {
+        "folio.imagePaste.directory": {
+          "type": "string",
+          "scope": "resource",
+          "default": "perFile",
+          "enum": [
+            "perFile",
+            "shared"
+          ],
+          "enumItemLabels": [
+            "按文档分目录",
+            "共享 assets 目录"
+          ],
+          "enumDescriptions": [
+            "在 Markdown 文件同级的 assets 目录中，以不含扩展名的文档名创建子目录。",
+            "直接保存到 Markdown 文件同级的 assets 目录。"
+          ],
+          "description": "在 Folio 中粘贴 PNG 或 JPEG 图片时使用的保存目录。"
+        },
+        "folio.optimize.unusedImages": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "一键优化时，检查工作区 Markdown 引用，将当前文档目录和共享 assets 目录中未引用的时间戳图片移至 Folio 回收站。"
+        },
+        "folio.optimize.brackets": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "一键优化时，将正文中的【】替换为「」。"
+        },
+        "folio.optimize.spacing": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "一键优化时，在中文与英文单词、缩写或行内代码之间留一个半角空格。"
+        },
+        "folio.optimize.blankLines": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "一键优化时，删除文首和文末的空行，将正文中的连续空行合并为一行。保留代码块、公式和 Front Matter 内的空行。"
+        },
+        "folio.optimize.replacements": {
+          "type": "array",
+          "scope": "resource",
+          "default": [],
+          "markdownDescription": "一键优化时，先按顺序替换正文中的单行文本，再执行内置排版规则。区分大小写。示例：`[{\"find\": \"Github\", \"replace\": \"GitHub\"}]`。",
+          "items": {
+            "type": "object",
+            "required": [
+              "find",
+              "replace"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "find": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$",
+                "description": "查找文本。"
+              },
+              "replace": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*$",
+                "description": "替换文本。留空可删除匹配内容。"
+              }
+            }
+          }
+        },
+        "folio.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "paper",
+            "mist",
+            "sage",
+            "lilac",
+            "dark",
+            "nord",
+            "graphite",
+            "espresso",
+            "moss",
+            "seal",
+            "blueprint",
+            "lemon",
+            "editorial",
+            "botanical",
+            "aurora",
+            "neon",
+            "terminal",
+            "obsidian",
+            "sakura"
+          ],
+          "enumItemLabels": [
+            "跟随 VS Code",
+            "Codex 浅色",
+            "暖白纸张",
+            "雾蓝",
+            "竹青",
+            "丁香雾",
+            "Codex 深色",
+            "北境蓝灰",
+            "石墨黑",
+            "深焙咖啡",
+            "松烟墨绿",
+            "朱印书页",
+            "工程蓝图",
+            "柠檬海报",
+            "杂志专栏",
+            "博物手账",
+            "极光之夜",
+            "霓虹街机",
+            "磷光终端",
+            "黑曜鎏金",
+            "夜樱绀青"
+          ],
+          "enumDescriptions": [
+            "随编辑器自动切换明暗",
+            "经典浅色",
+            "经典浅色",
+            "经典浅色",
+            "经典浅色",
+            "经典浅色",
+            "经典深色",
+            "经典深色",
+            "经典深色",
+            "经典深色",
+            "经典深色",
+            "创意浅色",
+            "创意浅色",
+            "创意浅色",
+            "创意浅色",
+            "创意浅色",
+            "创意深色",
+            "创意深色",
+            "创意深色",
+            "创意深色",
+            "创意深色"
+          ],
+          "default": "auto",
+          "description": "Markdown 阅读与编辑主题，控制配色、标题、表格和引用样式。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies -o folio-markdown.vsix",
+    "publish:vsce": "vsce publish --no-dependencies",
+    "publish:ovsx": "npm run package && npx --yes ovsx publish folio-markdown.vsix",
+    "publish:all": "npm run package && vsce publish --packagePath folio-markdown.vsix && npx --yes ovsx publish folio-markdown.vsix",
+    "test:ui": "npm run build && node test/editor.mjs",
+    "test:gitlab": "node test/gitlab.mjs"
+  },
+  "dependencies": {
+    "comrak": "0.48.0-rc.0",
+    "dompurify": "3.5.1",
+    "highlight.js": "11.12.0",
+    "katex": "0.16.20",
+    "mdast-util-from-markdown": "1.3.1",
+    "mermaid": "10.7.0",
+    "parse5-sax-parser": "8.0.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "parse5": "8.1.1",
+    "playwright-core": "1.66.0"
+  }
+}

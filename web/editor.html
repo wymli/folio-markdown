@@ -1,0 +1,206 @@
+<!--
+Date: 2026-12-11
+Editor: weimingli (weimingli@chaocanshu.ai)
+Model: gpt-6.2-astra @xhigh
+Agent: codex
+
+Description: Markdown 阅读与就地编辑视图。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{nonce}}' {{csp}}; style-src {{csp}} 'unsafe-inline'; img-src {{csp}} data: {{media}}; media-src {{csp}} {{media}}; frame-src 'self'; font-src {{csp}}; connect-src {{csp}}; base-uri 'none'; form-action 'none'">
+  <title>Folio Markdown</title>
+  <link rel="stylesheet" href="{{assets}}/editor.css">
+  <link rel="stylesheet" href="{{assets}}/layout.css">
+  <link rel="stylesheet" href="{{assets}}/themes.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="view-switch" role="group" aria-label="文档视图">
+      <button aria-pressed="true" id="render-tab" title="渲染视图">渲染</button>
+      <button id="source" title="使用 VS Code 文本编辑器打开">源码</button>
+    </div>
+    <div class="preferences">
+      <button id="toc-toggle" aria-controls="outline" aria-expanded="false" hidden>目录</button>
+      <button type="button" id="diff-toggle" aria-pressed="false" aria-controls="diff-view" title="查看当前文档的变更对比">查看 Diff</button>
+      <div class="optimize-actions" role="group" aria-label="全文优化">
+        <button type="button" id="optimize" title="按当前规则优化全文并检查未引用图片">一键优化</button>
+        <button type="button" id="optimize-settings" aria-label="配置优化规则" title="在设置中配置优化规则">规则</button>
+      </div>
+      <button id="edit" aria-controls="dock" aria-expanded="false" title="在分屏中编辑全文">编辑全文</button>
+      <label><span>主题</span>
+        <select id="theme" aria-label="主题">
+          <button type="button"><selectedcontent></selectedcontent></button>
+        </select>
+      </label>
+    </div>
+  </header>
+  <div id="error" role="alert" hidden><span></span><button id="retry">重试</button></div>
+  <div id="conflict" role="alert" hidden>原文已在其他编辑器中变更。请复制需要保留的草稿，再载入最新原文。<button id="reload">载入原文</button></div>
+  <div id="workspace">
+  <span id="action-status" role="status"></span>
+  <span id="copy-status" role="status"></span>
+  <nav id="outline" aria-label="文档目录" hidden>
+    <header class="outline-head">
+      <strong>目录</strong>
+      <button id="fold-all" hidden>折叠全部</button>
+      <button id="export-toc">导出到文首</button>
+    </header>
+    <div id="toc-links"></div>
+    <span id="toc-status" role="status"></span>
+  </nav>
+  <div id="panes" data-layout="stacked">
+    <main id="reader" tabindex="0" aria-label="Markdown 渲染内容">
+      <article class="markdown" id="content"></article>
+      <section id="diff-view" aria-label="文档变更对比" hidden>
+        <header class="diff-bar">
+          <div class="view-switch diff-mode-switch" role="group" aria-label="对比模式">
+            <button type="button" data-diff-mode="rendered" aria-pressed="true" title="按渲染视图查看变更">渲染</button>
+            <button type="button" data-diff-mode="source" aria-pressed="false" title="按 Markdown 源码查看变更">源码</button>
+          </div>
+          <div class="view-switch diff-base-switch" id="diff-baseline-group" role="group" aria-label="对比基线" hidden>
+            <button type="button" data-diff-base="head" aria-pressed="true">Git HEAD</button>
+            <button type="button" data-diff-base="disk" aria-pressed="false">已保存</button>
+          </div>
+          <span id="diff-baseline-label" class="diff-meta"></span>
+          <span id="diff-stats" class="diff-stats" aria-label="变更统计"></span>
+          <div class="diff-controls" role="group" aria-label="变更视图控制">
+            <button type="button" id="diff-scope" aria-pressed="true" title="在仅看变更与完整视图间切换">仅看变更</button>
+            <span id="diff-hunk-counter" class="diff-meta" hidden></span>
+            <button type="button" id="diff-prev" title="跳到上一处变更">上一处</button>
+            <button type="button" id="diff-next" title="跳到下一处变更">下一处</button>
+            <button type="button" id="diff-close" title="退出 Diff 视图 (Esc)">退出</button>
+          </div>
+        </header>
+        <div id="diff-body"></div>
+      </section>
+      <div id="image-actions" role="group" aria-label="图片操作" hidden>
+        <button type="button" id="copy-image" aria-label="复制图片">复制</button>
+        <button type="button" id="delete-image" aria-label="删除图片" popovertarget="image-options">删除</button>
+        <div id="image-options" popover="auto" role="group" aria-label="删除选项">
+          <button type="button" id="remove-reference">仅删除引用</button>
+          <button type="button" id="remove-image">删除图片及引用</button>
+        </div>
+      </div>
+      <div id="gap-actions" class="insert-actions" role="group" aria-label="在此处插入" hidden>
+        <button type="button" id="insert-raw" aria-label="插入原始内容"><span>插入原始</span>内容</button>
+        <button type="button" id="insert-table" aria-label="插入表格"><span>插入</span>表格</button>
+        <button type="button" id="insert-list" aria-label="插入列表"><span>插入</span>列表</button>
+        <button type="button" id="insert-details" aria-label="插入折叠块"><span>插入</span>折叠<span>块</span></button>
+        <button type="button" id="insert-alert" aria-label="插入提示块"><span>插入</span>提示<span>块</span></button>
+      </div>
+      <div id="selection-actions" role="toolbar" focusgroup="toolbar wrap" aria-label="选区操作" aria-controls="content" hidden>
+        <div id="format-actions" role="group" aria-label="文字格式">
+          <button type="button" data-format="bold" aria-pressed="false" title="加粗 (**文字**)">加粗</button>
+          <button type="button" data-format="italic" aria-pressed="false" title="斜体 (*文字*)">斜体</button>
+          <button type="button" data-format="underline" aria-pressed="false" title="下划线 (<u>文字</u>)">下划线</button>
+          <button type="button" data-format="strike" aria-pressed="false" title="删除线 (~~文字~~)">删除线</button>
+          <button type="button" data-format="code" aria-pressed="false" title="行内代码 (`文字`)">代码</button>
+        </div>
+        <span id="selection-separator" role="separator" aria-orientation="vertical"></span>
+        <div role="group" aria-label="选区动作">
+          <button type="button" id="copy-selection">复制</button>
+          <button type="button" id="edit-selection" title="编辑选中的完整内容块">编辑选区</button>
+        </div>
+      </div>
+      <form id="details-editor" aria-label="折叠块" hidden>
+        <div>
+          <input id="details-title" aria-label="折叠标题" placeholder="输入折叠标题" required>
+          <button type="submit">确认</button>
+          <button type="button" id="cancel-details">取消</button>
+        </div>
+        <textarea id="details-body" aria-label="折叠内容" placeholder="输入 Markdown 内容" rows="3"></textarea>
+      </form>
+      <button type="button" id="list-handle" aria-haspopup="menu" aria-expanded="false" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <g id="menu-dots">
+            <circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/>
+          </g>
+        </svg>
+      </button>
+      <button type="button" id="table-handle" aria-haspopup="menu" aria-expanded="false" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><use href="#menu-dots"/></svg>
+      </button>
+      <div id="block-actions" role="group" aria-label="内容块操作" hidden>
+        <button type="button" id="block-menu-handle" aria-label="更多块操作" title="更多块操作" aria-haspopup="menu" aria-expanded="false" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><use href="#menu-dots"/></svg>
+        </button>
+        <button type="button" id="wrap-block" aria-label="创建折叠块" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+            <path d="M7 3l5 5 5-5M3 12h3m4 0h4m4 0h3M7 21l5-5 5 5"/>
+          </svg>
+        </button>
+        <button type="button" id="edit-block" aria-label="编辑整块" title="编辑整块">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+            <path class="pencil" d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/>
+            <path class="check" d="M20 6L9 17l-5-5"/>
+          </svg>
+        </button>
+      </div>
+      <button id="empty" hidden>开始编辑</button>
+      <span id="list-actions" role="group" aria-label="列表操作" hidden>
+        <button type="button" id="add-above">上方新增</button>
+        <button type="button" id="add-below">下方新增</button>
+        <button type="button" id="remove-item">删除此项</button>
+        <button type="button" id="remove-list" title="删除本级列表的所有项及其子项">删除本级列表</button>
+      </span>
+    </main>
+    <div id="divider" role="separator" tabindex="0" aria-label="Markdown 渲染内容" aria-controls="reader"
+      aria-orientation="horizontal" aria-valuenow="68" title="拖动调整分屏大小，或使用方向键微调"></div>
+    <section id="dock" aria-labelledby="edit-label" hidden>
+      <header class="dock-head">
+        <strong id="edit-label">编辑 Markdown</strong><span id="location"></span>
+        <select id="split-layout" aria-label="分屏布局">
+          <option value="stacked">上下分屏</option><option value="sideBySide">左右分屏</option>
+        </select>
+        <button id="done" title="完成编辑（Esc）">完成</button>
+      </header>
+      <textarea id="input" aria-label="Markdown 源码" spellcheck="false"></textarea>
+    </section>
+  </div>
+  </div>
+  <script type="module" nonce="{{nonce}}" src="{{assets}}/editor.js"></script>
+</body>
+<!-- Lucide pencil and check icons.
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Feather check icon, MIT License
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</html>

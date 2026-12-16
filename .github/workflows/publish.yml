@@ -1,0 +1,144 @@
+# Date: 2026-12-16
+# Editor: weimingli (weimingli@chaocanshu.ai)
+# Model: gemini-4-neon
+# Agent: antigravity
+#
+# Description: 通过 GitHub Actions 自动验证、打包并同步发布到 VS Code Marketplace、Open VSX 与 GitHub Releases。
+
+name: Publish Folio Markdown
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, Test & Package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Verify package version
+        id: meta
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            expected="v${version}"
+            if [[ "${GITHUB_REF_NAME}" != "${expected}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version (${expected})."
+              exit 1
+            fi
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: |
+          npm test
+          python3 -B -m unittest discover -s test -p test_install.py
+
+      - name: Package VSIX
+        run: npm run package
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: folio-markdown-vsix
+          path: folio-markdown.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-vsce:
+    name: Publish to VS Code Marketplace
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download VSIX artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: folio-markdown-vsix
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Publish with OIDC Trusted Publishing
+        run: npx --yes @vscode/vsce@4.1.1 publish --packagePath folio-markdown.vsix --oidc
+
+  publish-ovsx:
+    name: Publish to Open VSX
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download VSIX artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: folio-markdown-vsix
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          OVSX_TRUSTED_PUBLISHING: ${{ vars.OVSX_TRUSTED_PUBLISHING }}
+        run: |
+          if [[ -n "$OVSX_PAT" ]]; then
+            npx --yes ovsx publish folio-markdown.vsix
+          elif [[ "$OVSX_TRUSTED_PUBLISHING" == "true" ]]; then
+            npx --yes ovsx publish folio-markdown.vsix --trusted-publishing
+          else
+            echo "::notice::Skipped Open VSX publish: configure secrets.OVSX_PAT (required for initial publish) or set vars.OVSX_TRUSTED_PUBLISHING=true."
+          fi
+
+  github-release:
+    name: Create GitHub Release
+    needs: [build, publish-vsce]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download VSIX artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: folio-markdown-vsix
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" folio-markdown.vsix \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Folio Markdown $GITHUB_REF_NAME" \
+            --generate-notes

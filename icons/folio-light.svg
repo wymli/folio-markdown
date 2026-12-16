@@ -1,0 +1,16 @@
+<!--
+  Date: 2026-12-16
+  Editor: weimingli (weimingli@chaocanshu.ai)
+  Model: gemini-4-neon @high
+  Agent: antigravity
+
+  Description: Folio 浅色工具栏图标（松青折角书页 + 朱砂预览之眼）。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+  <path d="M8.5 1.75V5H11.75Z" fill="#226A54" fill-opacity="0.20"/>
+  <path d="M6.5 13.75H3.25C2.7 13.75 2.25 13.3 2.25 12.75V2.75C2.25 2.2 2.7 1.75 3.25 1.75H8.5L11.75 5V7.5" stroke="#226A54" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 1.75V5H11.75" stroke="#226A54" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.5 6.5H7.25M4.5 9H6.25" stroke="#226A54" stroke-width="1.15" stroke-linecap="round" opacity="0.75"/>
+  <path d="M7.25 11.75C8.1 10.1 9.5 9.25 11.25 9.25C13 9.25 14.4 10.1 15.25 11.75C14.4 13.4 13 14.25 11.25 14.25C9.5 14.25 8.1 13.4 7.25 11.75Z" stroke="#C44630" stroke-width="1.25" stroke-linejoin="round"/>
+  <circle cx="11.25" cy="11.75" r="1.15" fill="#C44630"/>
+</svg>

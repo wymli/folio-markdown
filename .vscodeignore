@@ -1,0 +1,15 @@
+# Date: 2026-12-11
+# Editor: weimingli (weimingli@chaocanshu.ai)
+# Model: gpt-6.2-astra @xhigh
+# Agent: codex
+#
+# Description: VSIX 安装包文件范围。
+**/*
+!dist/**
+!icons/folio-*.svg
+!icons/icon.png
+!docs/screenshots/*.png
+!LICENSE
+!CHANGELOG.md
+!README.md
+!package.json

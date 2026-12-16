@@ -1,0 +1,9 @@
+# Date: 2026-12-11
+# Editor: weimingli (weimingli@chaocanshu.ai)
+# Model: gpt-6.2-astra @xhigh
+# Agent: codex
+#
+# Description: 本地构建产物。
+node_modules/
+dist/
+*.vsix
