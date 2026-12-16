@@ -23,6 +23,7 @@ import { bindListMenu, getRemoveItemLabel } from './list-menu.js';
 import { bindImageActions } from './image-actions.js';
 import { bindDiffView } from './diff-view.js';
 import { locatePreviewCaret } from './source-location.js';
+import { applyStaticI18n, getLocale, getThemeGroupLabel, getThemeLabel, setLocale, t } from './i18n.js';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { contributes } from '../package.json';
 
@@ -124,7 +125,7 @@ const alerts = bindAlerts(content, get('insert-alert'), {
   change(block, type) {
     if (!canInsertBlock() || !content.contains(block)) return;
     const change = getAlertTypeEdit(displayedText, block.dataset.sourcepos, type);
-    if (!change) return showActionStatus('无法定位提示块，请检查原文。', true);
+    if (!change) return showActionStatus(t('status.alertLocateFailed'), true);
     applyPreviewEdit(change, change.text);
   },
 });
@@ -145,7 +146,7 @@ const disclosures = bindDisclosures(content, get, {
   hideControls: hidePreviewControls,
   apply: applyPreviewEdit,
   editSelection(blocks, range) {
-    openSourceEditor(blocks[0], { wholeBlock: true, sourceRange: range, group: { blocks, label: '选区 Markdown' } });
+    openSourceEditor(blocks[0], { wholeBlock: true, sourceRange: range, group: { blocks, label: t('block.selectionMarkdownLabel') } });
   },
   warn: text => showActionStatus(text, true),
   copy(text, bounds) {
@@ -161,7 +162,7 @@ const dismissImageActions = bindImageActions(content, get, {
   remove(position, file) {
     const version = latestRender?.version;
     finishEdit(() => {
-      if (!version || version !== snapshot?.version) return showActionStatus('文档已更改，请重新选择图片。', true);
+      if (!version || version !== snapshot?.version) return showActionStatus(t('status.docChangedReselectImage'), true);
       if (inline) closeEditor();
       reader.focus({ preventScroll: true });
       send({ type: 'removeImage', version, position, file });
@@ -189,8 +190,8 @@ function getDraftMarkdown() {
 function setEditorVisibility(visible, conflict = false) {
   dock.hidden = !visible;
   const button = get('edit');
-  button.textContent = visible ? '完成' : '编辑全文';
-  button.title = visible ? '完成编辑并收起分屏' : '在分屏中编辑全文';
+  button.textContent = visible ? t('toolbar.editDone') : t('toolbar.editFull');
+  button.title = visible ? t('toolbar.editDoneTitle') : t('toolbar.editFullTitle');
   button.setAttribute('aria-expanded', String(visible));
   button.disabled = conflict;
   get('done').disabled = conflict;
@@ -221,7 +222,7 @@ function adoptSnapshot(next) {
         input.setRangeText(change.text, change.start, change.end, 'preserve');
         draft.end = next.text.length;
         const lines = next.text.split('\n').length;
-        get('location').textContent = lines === 1 ? '第 1 行' : '第 1–' + lines + ' 行';
+        get('location').textContent = lines === 1 ? t('split.lineSingle') : t('split.lineRange', { lines });
         break;
       }
       case Boolean(range): Object.assign(draft, range); break;
@@ -232,7 +233,7 @@ function adoptSnapshot(next) {
   snapshot = { text: next.text, version: next.version };
   if (!draft && api.getState()?.conflict != null) {
     openDocumentEditor();
-    get('edit-label').textContent = '恢复编辑草稿';
+    get('edit-label').textContent = t('split.recoverDraft');
     get('location').textContent = '';
     input.value = api.getState().conflict;
     setConflict();
@@ -300,7 +301,7 @@ function acknowledgeEdit(message) {
   const next = queued && queued.version > message.version ? queued : message;
   queued = undefined;
   if (!message.accepted && sent.delta === undefined) {
-    get('error').firstElementChild.textContent = '文档已更改，请重试。';
+    get('error').firstElementChild.textContent = t('status.docChangedRetry');
     get('error').hidden = false;
   } else if (!message.accepted && snapshot.version === next.version) {
     setConflict();
@@ -315,7 +316,7 @@ function acknowledgeEdit(message) {
 }
 
 function finishEdit(action = closeEditor) {
-  if (disclosures.editing) return showActionStatus('请先确认或取消折叠块编辑。');
+  if (disclosures.editing) return showActionStatus(t('status.finishDetailsFirst'));
   if (pending && pending.delta === undefined) return;
   if (!draft) return action();
   if (draft.conflict) return input.focus();
@@ -329,9 +330,9 @@ function openDocumentEditor() {
   closeInline();
   draft = { start: 0, end: snapshot.text.length, fullDocument: true };
   input.value = snapshot.text;
-  get('edit-label').textContent = '编辑全文';
+  get('edit-label').textContent = t('toolbar.editFull');
   const lines = input.value.split('\n').length;
-  get('location').textContent = lines === 1 ? '第 1 行' : '第 1–' + lines + ' 行';
+  get('location').textContent = lines === 1 ? t('split.lineSingle') : t('split.lineRange', { lines });
   setEditorVisibility(true);
   input.focus({ preventScroll: true });
   input.setSelectionRange(input.value.length, input.value.length);
@@ -456,11 +457,14 @@ window.addEventListener('message', event => {
       break;
     case 'splitPreferences': restoreSplit(message); break;
     case 'settings': {
-      const changed = settings && settings.theme !== message.theme;
-      settings = message;
+      const themeChanged = settings && settings.theme !== message.theme;
+      const nextLocale = message.locale || getLocale();
+      const localeChanged = !settings || settings.locale !== nextLocale;
+      settings = { ...message, locale: nextLocale };
+      if (localeChanged) applyLocale(nextLocale);
       get('theme').value = settings.theme;
       document.documentElement.dataset.theme = settings.theme;
-      if (changed) {
+      if (themeChanged) {
         refreshDiagramTheme(content);
         diffView.refreshTheme();
       }
@@ -557,7 +561,7 @@ function createInlineInput(label) {
   field.className = 'direct-edit';
   field.setAttribute('aria-label', label);
   field.rows = 1;
-  field.title = 'Shift+Enter 换行，Enter 完成';
+  field.title = t('editor.inlineHint');
   field.setAttribute('aria-description', field.title);
   field.addEventListener('blur', event => {
     if (inline !== field || listActions.contains(event.relatedTarget)) return;
@@ -577,7 +581,7 @@ function openInlineEditor(target, selectValue = false, sourceOffset) {
     closeEditor();
     draft = { start: exact.start, end: exact.end, origin: structuredClone(edit.range),
       cell: edit.cell, list: edit.list, prefixed: edit.prefixed };
-    inline = createInlineInput('编辑正文');
+    inline = createInlineInput(t('editor.editProseAria'));
     input = inline;
     input.value = edit.value;
     if (target.matches('li')) {
@@ -588,7 +592,9 @@ function openInlineEditor(target, selectValue = false, sourceOffset) {
     }
     if (edit.list) {
       const item = input.closest('li');
-      input.placeholder = getListRemovalRange(before, item.dataset.sourcepos, edit.prefixed) ? 'Backspace 删除空项' : '输入列表项内容';
+      input.placeholder = getListRemovalRange(before, item.dataset.sourcepos, edit.prefixed)
+        ? t('list.emptyPlaceholder')
+        : t('list.itemPlaceholder');
       showListActions(item);
     }
     let caret = input.value.length;
@@ -642,7 +648,7 @@ function finishImagePaste({ id, links, error }) {
     if (error) return showActionStatus(error, true);
     const range = rebaseRange(paste.range, paste.value, input.value);
     if (draft !== paste.draft || draft?.conflict || !range) {
-      return showActionStatus('插入位置已更改，图片已保存。可手动插入 ' + links.join(' '), true);
+      return showActionStatus(t('status.pasteSavedManual', { links: links.join(' ') }), true);
     }
     const text = links.join(paste.preview ? '\n\n' : ' ');
     // 使用编辑命令保留原生撤销。保存期间用户移动了光标时，保留新的选区。
@@ -667,12 +673,12 @@ document.addEventListener('paste', async event => {
   if (preview && event.target !== document.body && !reader.contains(event.target)) return;
   if (!preview && event.target !== input) return;
   event.preventDefault();
-  if (draft?.conflict || composing) return showActionStatus('请先完成当前编辑。', true);
+  if (draft?.conflict || composing) return showActionStatus(t('status.finishCurrentEdit'), true);
   if (preview) {
-    if (!canInsertBlock()) return showActionStatus('文档正在更新，请稍后粘贴。', true);
+    if (!canInsertBlock()) return showActionStatus(t('status.docUpdatingPasteLater'), true);
     insertBlock(gapActions.hidden ? content.lastElementChild : gapAfter);
     if (!draft) return;
-    input.placeholder = '正在保存图片…';
+    input.placeholder = t('status.savingImages');
     afterEdit = closeEditor;
   }
   const id = ++serial;
@@ -683,7 +689,7 @@ document.addEventListener('paste', async event => {
     const images = await Promise.all(files.map(file => file.arrayBuffer()));
     send({ type: 'pasteImages', id, timestamp, images });
   } catch {
-    finishImagePaste({ id, error: '无法读取剪贴板图片，请重新复制。' });
+    finishImagePaste({ id, error: t('status.clipboardImageFailed') });
   }
 });
 
@@ -715,7 +721,7 @@ function clearCopyStatus() {
 function showCopyResult({ id, error }) {
   if (!copyTarget || id !== copyTarget.id) return;
   const { x, y } = copyTarget;
-  let message = error ? '复制失败，请重试' : '已复制';
+  let message = error ? t('status.copyFailed') : t('status.copied');
   // 区分连续的相同提示，便于屏幕阅读器逐次播报。
   if (message === lastCopyMessage) message += '\u00A0';
   lastCopyMessage = message;
@@ -818,7 +824,7 @@ function resolveBlockRange(original, before) {
 
 function showListActions(item) {
   input.classList.add('list-edit');
-  get('remove-item').textContent = draft.newItem ? '取消新增' : getRemoveItemLabel(item);
+  get('remove-item').textContent = draft.newItem ? t('list.cancelAdd') : getRemoveItemLabel(item);
   get('remove-list').hidden = !!draft.newItem;
   (input.closest('s') || input).after(listActions);
   listActions.hidden = false;
@@ -833,7 +839,7 @@ function runAfterRender(run) {
 function openListInsertion(item, side) {
   const rows = Array.from(item.parentElement.children).filter(row => row.matches('li[data-sourcepos]'));
   const plan = getListInsertion(snapshot.text, rows.map(row => row.dataset.sourcepos), rows.indexOf(item), side);
-  if (!plan) return showActionStatus('无法定位列表项，请重新选择。', true);
+  if (!plan) return showActionStatus(t('status.listItemLocateFailed'), true);
   const row = document.createElement('li');
   if (plan.task) {
     row.className = 'task-list-item';
@@ -845,9 +851,9 @@ function openListInsertion(item, side) {
   if (side === 'above') item.before(row);
   else item.after(row);
   draft = { start: plan.start, end: plan.end, newItem: { ...plan, row } };
-  inline = createInlineInput('新增列表项');
+  inline = createInlineInput(t('list.addItemAria'));
   input = inline;
-  input.placeholder = '输入列表项内容';
+  input.placeholder = t('list.itemPlaceholder');
   row.append(input);
   showListActions(row);
   setBlockTarget(null);
@@ -859,7 +865,7 @@ function editList(item, action) {
   const version = snapshot.version;
   finishEdit(() => {
     if (version !== snapshot.version || !content.contains(item) || !canInsertBlock()) {
-      return showActionStatus('列表已更改，请重新选择列表项。', true);
+      return showActionStatus(t('status.listChangedReselect'), true);
     }
     switch (action) {
       case 'above': case 'below':
@@ -868,7 +874,7 @@ function editList(item, action) {
       case 'item': case 'list': {
         const block = action === 'list' ? item.parentElement : item;
         const range = getListRemovalRange(displayedText, block.dataset.sourcepos);
-        if (!range) return showActionStatus('无法定位列表项，请重新选择。', true);
+        if (!range) return showActionStatus(t('status.listItemLocateFailed'), true);
         return applyPreviewEdit(range, '');
       }
     }
@@ -888,14 +894,14 @@ function addListItem(side) {
     } else {
       const original = getLineRange(before, item.dataset.sourcepos);
       const current = original && resolveBlockRange(original, before);
-      if (!current) return showActionStatus('列表已更改，请重新选择列表项。', true);
+      if (!current) return showActionStatus(t('status.listChangedReselect'), true);
       const line = snapshot.text.slice(0, current.start).split('\n').length;
       position = line + ':' + item.dataset.sourcepos.split(/[:-]/)[1];
     }
     closeEditor();
     runAfterRender(() => {
       const anchor = content.querySelector('li[data-sourcepos^="' + position + '-"]');
-      if (!anchor) return showActionStatus('列表已更改，请重新选择列表项。', true);
+      if (!anchor) return showActionStatus(t('status.listChangedReselect'), true);
       openListInsertion(anchor, side);
     });
   });
@@ -915,7 +921,7 @@ function removeListBlock(scope) {
     if (emptyOnly && input.value !== '') return;
     const current = resolveBlockRange(original, before);
     if (!current) {
-      get('error').firstElementChild.textContent = '列表内容已更改，请重新选择要删除的列表项。';
+      get('error').firstElementChild.textContent = t('status.listChangedDelete');
       closeEditor();
       queueMicrotask(() => { get('error').hidden = false; });
       return;
@@ -969,8 +975,9 @@ function editTable(table, action) {
     const source = snapshot.text.slice(range.start, range.end);
     if (!width || source.split('\n').length !== rows.length + 1) return send({ type: 'retry' });
     const { axis, index = axis === 'row' ? rows.length : width, remove, column = 0 } = action;
-    const change = remove ? removeTablePart : extendTable;
-    const text = change(source, rows, width, axis, index);
+    const text = remove
+      ? removeTablePart(source, rows, width, axis, index)
+      : extendTable(source, rows, width, axis, index, getLocale() === 'en' ? 'Column ' : '列 ');
     if (remove) return applyPreviewEdit(range, text);
     const line = snapshot.text.slice(0, range.start).split('\n').length;
     const focus = axis === 'row' ? { line, row: index, column } : { line, row: 0, column: index };
@@ -1141,7 +1148,7 @@ function insertBlock(after, type = 'raw', alertType) {
     if (type === 'details') return disclosures.insert(after, range);
     const spacing = getBlockSpacing(snapshot.text, range.start);
     if (type === 'table') {
-      const template = '| 列 1 | 列 2 |\n| --- | --- |\n|  |  |';
+      const template = t('table.newTemplate');
       const line = (snapshot.text.slice(0, range.start) + spacing.prefix).split('\n').length;
       return applyPreviewEdit(range, spacing.prefix + template + spacing.suffix, { line, row: 0, column: 0 });
     }
@@ -1149,7 +1156,7 @@ function insertBlock(after, type = 'raw', alertType) {
     setBlockTarget(null);
     draft = { ...range, spacing, insertion: type, alertType };
     inline = createInlineInput(get('insert-' + type).textContent);
-    inline.placeholder = '输入 Markdown';
+    inline.placeholder = t('editor.markdownPlaceholder');
     input = inline;
     if (type === 'alert') draft.alertBlock = createAlertDraft(alertType, input);
     const block = draft.alertBlock || input;
@@ -1179,14 +1186,14 @@ function setBlockTarget(block, row = null) {
   block.classList.add('edit-target');
   row?.classList.add('edit-row');
   const editing = block === inline && !!draft?.wholeBlock;
-  const label = section ? '编辑本节' : '编辑整块';
+  const label = section ? t('block.editSection') : t('block.editBlock');
   blockButton.toggleAttribute('data-editing', editing);
-  blockButton.title = editing ? '完成块编辑' : label;
+  blockButton.title = editing ? t('block.finishEdit') : label;
   blockButton.setAttribute('aria-label', blockButton.title);
   wrapButton.hidden = !canInsertBlock() || isBlankBlock(block) || block.matches('details,hr,br');
-  wrapButton.title = section ? '创建折叠块，包含本节及子章节' : '用当前内容创建折叠块';
+  wrapButton.title = section ? t('block.wrapSectionTitle') : t('block.wrapBlockTitle');
   blockMenuHandle.hidden = !canInsertBlock() || isBlankBlock(block);
-  blockMenuHandle.title = section ? '更多本节操作' : '更多整块操作';
+  blockMenuHandle.title = section ? t('block.moreSection') : t('block.moreBlock');
   blockMenuHandle.setAttribute('aria-label', blockMenuHandle.title);
   updateBlockPosition();
 }
@@ -1207,9 +1214,9 @@ function trackBlockTarget(event) {
 
 function enableBlockEditing() {
   draft.wholeBlock = true;
-  if (draft.block) input.setAttribute('aria-label', draft.groupLabel || '整块 Markdown');
+  if (draft.block) input.setAttribute('aria-label', draft.groupLabel || t('block.markdownLabel'));
   draft.listBlock = draft.insertion === 'list' || (!draft.groupLabel && draft.block?.matches('ul,ol'));
-  input.title = (draft.listBlock ? 'Enter 续写列表' : 'Enter 换行') + '，Ctrl+Enter 或 ⌘+Enter 完成';
+  input.title = draft.listBlock ? t('editor.blockListHint') : t('editor.blockHint');
   input.setAttribute('aria-description', input.title);
   setBlockTarget(input);
 }
@@ -1233,7 +1240,7 @@ function openSourceEditor(block, { row, caret, wholeBlock, group, sourceRange })
     closeEditor();
     const hiddenBlocks = (group?.blocks || [block]).filter(node => !node.hidden);
     draft = { ...range, block, hiddenBlocks, groupLabel: group?.label };
-    inline = createInlineInput('编辑正文');
+    inline = createInlineInput(t('editor.editProseAria'));
     input = inline;
     input.classList.add('block-edit');
     input.spellcheck = false;
@@ -1305,7 +1312,7 @@ function findAdjacentRange(target, direction) {
 
 function runBlockAction(target, range, action) {
   if (!canInsertBlock() || displayedText !== snapshot?.text || target.block.parentElement !== content) {
-    return showActionStatus('内容已更改，请重新选择。', true);
+    return showActionStatus(t('status.contentChangedReselect'), true);
   }
   if (action === 'copy') {
     const id = ++serial;
@@ -1333,7 +1340,7 @@ function runBlockAction(target, range, action) {
       break;
     default: return;
   }
-  if (!change) return showActionStatus('无法定位内容范围，请检查原文。', true);
+  if (!change) return showActionStatus(t('status.rangeLocateFailed'), true);
   applyPreviewEdit(change, change.text);
 }
 
@@ -1341,22 +1348,22 @@ bindActionHandle(blockMenuHandle, () => blockMenu, event => {
   const target = blockTarget;
   if (!target || !canInsertBlock() || target.block.parentElement !== content) return dismissBlockMenu();
   const range = getTargetRange(target);
-  if (!range) return showActionStatus('无法定位内容范围，请检查原文。', true);
-  const unit = target.section ? '本节' : '整块';
+  if (!range) return showActionStatus(t('status.rangeLocateFailed'), true);
+  const unit = target.section ? t('block.unitSection') : t('block.unitBlock');
   const prevRange = findAdjacentRange(target, -1);
   const nextRange = findAdjacentRange(target, 1);
   const removalTargets = target.section ? target.section.blocks : [target.block];
   blockMenu = showActionMenu({
     kind: 'block',
     trigger: blockMenuHandle,
-    title: unit + '操作',
+    title: t('block.menuTitle', { unit }),
     pointerOpen: event.detail > 0,
     actions: [
-      { label: '上移' + unit, disabled: !prevRange, run: () => runBlockAction(target, range, 'up') },
-      { label: '下移' + unit, disabled: !nextRange, run: () => runBlockAction(target, range, 'down') },
-      { label: '复制一份', run: () => runBlockAction(target, range, 'duplicate') },
-      { label: '复制 Markdown', run: () => runBlockAction(target, range, 'copy') },
-      { label: '删除' + unit, getRemovalTargets: () => removalTargets, run: () => runBlockAction(target, range, 'delete') },
+      { label: t('block.moveUp', { unit }), disabled: !prevRange, run: () => runBlockAction(target, range, 'up') },
+      { label: t('block.moveDown', { unit }), disabled: !nextRange, run: () => runBlockAction(target, range, 'down') },
+      { label: t('block.duplicate'), run: () => runBlockAction(target, range, 'duplicate') },
+      { label: t('block.copyMarkdown'), run: () => runBlockAction(target, range, 'copy') },
+      { label: t('block.delete', { unit }), getRemovalTargets: () => removalTargets, run: () => runBlockAction(target, range, 'delete') },
     ],
   });
   blockMenu.addEventListener('toggle', toggleEvent => {
@@ -1389,9 +1396,9 @@ blockActions.onclick = event => {
   if (draft?.block) { enableBlockEditing(); return input.focus(); }
   const { block, row, section } = blockTarget;
   const range = getTargetRange(blockTarget);
-  if (!range) return showActionStatus('无法定位内容范围，请检查原文。', true);
+  if (!range) return showActionStatus(t('status.rangeLocateFailed'), true);
   if (button === wrapButton) return disclosures.wrapBlocks(section?.blocks || [block], range, section?.title);
-  const group = section && { blocks: section.blocks, label: '本节 Markdown' };
+  const group = section && { blocks: section.blocks, label: t('block.sectionMarkdownLabel') };
   openSourceEditor(block, { row, wholeBlock: true, group, sourceRange: range });
 };
 
@@ -1422,7 +1429,7 @@ optimizeButton.onclick = () => finishEdit(() => {
   hideGapActions();
   showActionStatus('');
   optimizeButton.setAttribute('aria-disabled', 'true');
-  optimizeTimer = setTimeout(() => { actionStatus.textContent = '正在检查图片引用…'; }, 450);
+  optimizeTimer = setTimeout(() => { actionStatus.textContent = t('status.checkingImages'); }, 450);
   send({ type: 'optimize', version: snapshot.version });
 });
 get('export-toc').onclick = () => finishEdit(() => {
@@ -1431,11 +1438,16 @@ get('export-toc').onclick = () => finishEdit(() => {
   get('toc-status').textContent = '';
   send({ type: 'exportContents', version: snapshot.version });
 });
-function bindThemePicker(select, config) {
+const themeValues = contributes.configuration.properties['folio.theme'].enum;
+
+function rebuildThemePicker(select) {
   const showSamples = CSS.supports('appearance', 'base-select');
+  const current = settings?.theme || select.value || 'auto';
+  const button = select.querySelector(':scope > button');
+  select.replaceChildren(...(button ? [button] : []));
   const groups = new Map();
-  for (const [index, value] of config.enum.entries()) {
-    const option = new Option(config.enumItemLabels[index], value);
+  for (const value of themeValues) {
+    const option = new Option(getThemeLabel(value), value);
     if (showSamples) {
       const sample = document.createElement('span');
       sample.className = 'theme-sample';
@@ -1447,7 +1459,7 @@ function bindThemePicker(select, config) {
       select.append(option);
       continue;
     }
-    const label = config.enumDescriptions[index];
+    const label = getThemeGroupLabel(value);
     if (!groups.has(label)) {
       const group = document.createElement('optgroup');
       group.label = label;
@@ -1456,10 +1468,68 @@ function bindThemePicker(select, config) {
     }
     groups.get(label).append(option);
   }
-  select.onchange = () => send({ type: 'theme', value: select.value });
+  select.value = current;
 }
 
-bindThemePicker(get('theme'), contributes.configuration.properties['folio.theme']);
+function refreshRenderedLocale() {
+  for (const wrapper of content.querySelectorAll('.table-scroll')) {
+    wrapper.setAttribute('aria-label', t('table.aria'));
+    const table = wrapper.querySelector(':scope > table');
+    const format = table?.dataset.tableFields ? 'JSON' : table?.dataset.tableSource?.toUpperCase();
+    if (table?.dataset.sourcepos && !format) wrapper.setAttribute('aria-description', t('table.keyboardDesc'));
+    const group = wrapper.querySelector(':scope > .table-actions');
+    if (group) {
+      group.setAttribute('aria-label', t('table.actionsAria'));
+      const hint = group.querySelector(':scope > span');
+      if (hint) hint.textContent = format ? t('table.hintCopyOnly') : t('table.hintFull');
+      for (const button of group.querySelectorAll('button[data-table-action]')) {
+        switch (button.dataset.tableAction) {
+          case 'row': button.textContent = t('table.addRow'); break;
+          case 'column': button.textContent = t('table.addColumn'); break;
+          case 'source': button.textContent = format ? t('table.editFormat', { format }) : t('table.editWhole'); break;
+        }
+      }
+    }
+    const filter = wrapper.querySelector(':scope > input[type="search"]');
+    if (filter) {
+      filter.placeholder = t('table.filterPlaceholder');
+      filter.setAttribute('aria-label', t('table.filterPlaceholder'));
+    }
+  }
+  for (const marker of content.querySelectorAll('.task-marker[data-task-key]')) {
+    const label = t(marker.dataset.taskKey);
+    marker.title = label;
+    marker.setAttribute('aria-label', label);
+  }
+}
+
+function applyLocale(nextLocale) {
+  setLocale(nextLocale);
+  const activeLocale = getLocale();
+  for (const btn of get('lang-switch').querySelectorAll('button[data-lang]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.lang === activeLocale));
+  }
+  applyStaticI18n();
+  rebuildThemePicker(get('theme'));
+  setEditorVisibility(!dock.hidden, !!draft?.conflict);
+  if (latestRender) updateContents(latestRender.headings, latestRender.canExport);
+  sections.refreshLocale();
+  alerts.refreshLocale();
+  disclosures.refreshLocale();
+  refreshRenderedLocale();
+  diffView.refreshLocale();
+}
+
+get('theme').onchange = () => send({ type: 'theme', value: get('theme').value });
+for (const btn of get('lang-switch').querySelectorAll('button[data-lang]')) {
+  btn.onclick = () => {
+    const value = btn.dataset.lang;
+    if (settings) settings.locale = value;
+    applyLocale(value);
+    send({ type: 'language', value });
+  };
+}
+applyLocale(getLocale());
 dockInput.addEventListener('beforeinput', event => {
   // Chromium 的编辑历史由同一页面内的文本框共享。
   if (inline && ['historyUndo', 'historyRedo'].includes(event.inputType)) event.preventDefault();

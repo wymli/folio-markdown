@@ -7,15 +7,16 @@
  * Description: 管理 Markdown 表格的行列菜单和键盘导航。
  */
 import { bindActionHandle, showActionMenu } from './action-menu.js';
+import { t } from './i18n.js';
 
 const handleOffset = 28;
 const commands = [
-  { label: '在上方插入行', axis: 'row', offset: 0 },
-  { label: '在下方插入行', axis: 'row', offset: 1 },
-  { label: '在左侧插入列', axis: 'column', offset: 0 },
-  { label: '在右侧插入列', axis: 'column', offset: 1 },
-  { label: '删除当前行', axis: 'row', offset: 0, remove: true },
-  { label: '删除当前列', axis: 'column', offset: 0, remove: true },
+  { key: 'table.insertRowAbove', axis: 'row', offset: 0 },
+  { key: 'table.insertRowBelow', axis: 'row', offset: 1 },
+  { key: 'table.insertColLeft', axis: 'column', offset: 0 },
+  { key: 'table.insertColRight', axis: 'column', offset: 1 },
+  { key: 'table.deleteRow', axis: 'row', offset: 0, remove: true },
+  { key: 'table.deleteCol', axis: 'column', offset: 0, remove: true },
 ];
 
 function getTableCell(target) {
@@ -48,24 +49,25 @@ function showTableMenu(cell, trigger, event, editTable) {
   const row = cell.parentElement.rowIndex;
   const column = cell.cellIndex;
   const scope = trigger.dataset.axis;
-  const title = scope ? trigger.title : (row ? '第 ' + row + ' 行' : '表头') + ' · 第 ' + (column + 1) + ' 列';
+  const rowLabel = row ? t('table.rowIndex', { index: row }) : t('table.header');
+  const title = scope ? trigger.title : rowLabel + ' · ' + t('table.colIndex', { index: column + 1 });
   const anchor = scope ? trigger : createCellAnchor(cell, event);
   const removalTargets = {
     row: () => [...table.rows[row].cells],
     column: () => Array.from(table.rows, line => line.cells[column]),
   };
   const actions = [];
-  for (const { label, axis, offset, remove } of commands) {
+  for (const { key, axis, offset, remove } of commands) {
     if (scope && scope !== axis) continue;
     const index = (axis === 'row' ? row : column) + offset;
     const disabled = axis === 'row' ? index === 0 : remove && table.rows[0].cells.length === 1;
     actions.push({
-      label, disabled, getRemovalTargets: remove ? removalTargets[axis] : undefined,
+      label: t(key), disabled, getRemovalTargets: remove ? removalTargets[axis] : undefined,
       run: () => editTable(table, { axis, index, remove, column }),
     });
   }
   const menu = showActionMenu({
-    kind: 'table', trigger, title, actions, anchor, label: scope ? title : title + ' 行列操作',
+    kind: 'table', trigger, title, actions, anchor, label: scope ? title : t('table.cellMenuAria', { title }),
     pointerOpen: scope && event.detail > 0,
     restoreFocus: !event && cell.matches(':focus') ? () => focusTableCell(cell) : undefined,
   });
@@ -91,7 +93,9 @@ export function bindTableMenu(content, withCurrentTable, editTable) {
     if (!target) return;
     const isRow = target.matches('tr');
     handle.dataset.axis = isRow ? 'row' : 'column';
-    handle.title = isRow ? '第 ' + target.rowIndex + ' 行操作' : '第 ' + (target.cellIndex + 1) + ' 列操作';
+    handle.title = isRow
+      ? t('table.rowMenuTitle', { index: target.rowIndex })
+      : t('table.colMenuTitle', { index: target.cellIndex + 1 });
     handle.setAttribute('aria-label', handle.title);
     target.classList.add('table-handle-target');
   }

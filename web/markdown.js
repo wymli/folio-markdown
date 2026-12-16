@@ -7,6 +7,7 @@
  * Description: 展示经过清理的 Markdown HTML、公式、图表与表格。
  */
 import { createContentsList } from './contents.js';
+import { t } from './i18n.js';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -59,7 +60,7 @@ function normalizeMedia(root, settings, interactive = true) {
       if (!el.closest('a')) {
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', [el.alt, '图片操作'].filter(Boolean).join('，'));
+        el.setAttribute('aria-label', [el.alt, t('image.actionsAria')].filter(Boolean).join(t('host.listSeparator')));
       }
     }
     const src = resolveResource(el.getAttribute('src'), settings);
@@ -98,9 +99,9 @@ function renderTable(data, fields) {
 }
 
 const taskLabels = {
-  '[x]': ['complete', '已完成'],
-  '[ ]': ['open', '待完成'],
-  '[~]': ['skipped', '不适用'],
+  '[x]': ['complete', 'task.complete'],
+  '[ ]': ['open', 'task.open'],
+  '[~]': ['skipped', 'task.skipped'],
 };
 
 function formatTableTasks(table) {
@@ -109,10 +110,12 @@ function formatTableTasks(table) {
     if (first?.nodeType !== Node.TEXT_NODE) continue;
     const match = /^\[([xX ~])\](?=\s|$)/.exec(first.data);
     if (!match) continue;
-    const [state, label] = taskLabels[match[0].toLowerCase()];
+    const [state, labelKey] = taskLabels[match[0].toLowerCase()];
+    const label = t(labelKey);
     const marker = make('span', match[0]);
     marker.className = 'task-marker';
     marker.dataset.state = state;
+    marker.dataset.taskKey = labelKey;
     marker.title = label;
     marker.setAttribute('role', 'img');
     marker.setAttribute('aria-label', label);
@@ -129,21 +132,21 @@ function enhanceTable(table, interactive = true) {
   if (interactive) {
     wrapper.tabIndex = 0;
     wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-label', '表格');
+    wrapper.setAttribute('aria-label', t('table.aria'));
     for (const link of table.querySelectorAll('td a[href],th a[href]')) {
-      link.title = [link.title, 'Ctrl / ⌘ + 单击打开链接'].filter(Boolean).join('\n');
+      link.title = [link.title, t('table.linkHint')].filter(Boolean).join('\n');
     }
   }
   if (interactive && table.dataset.sourcepos) {
     const group = make('div');
     group.className = 'table-actions';
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', '表格操作');
+    group.setAttribute('aria-label', t('table.actionsAria'));
     const format = table.dataset.tableFields ? 'JSON' : table.dataset.tableSource?.toUpperCase();
-    const actions = format ? [['source', '编辑 ' + format]] :
-      [['row', '添加行'], ['column', '添加列'], ['source', '编辑整表']];
-    group.append(make('span', format ? '单击复制单元格' : '单击复制，双击编辑，悬停显示行列菜单'));
-    if (!format) wrapper.setAttribute('aria-description', '按 Enter 进入表格，用方向键移动，再按 Enter 打开菜单。');
+    const actions = format ? [['source', t('table.editFormat', { format })]] :
+      [['row', t('table.addRow')], ['column', t('table.addColumn')], ['source', t('table.editWhole')]];
+    group.append(make('span', format ? t('table.hintCopyOnly') : t('table.hintFull')));
+    if (!format) wrapper.setAttribute('aria-description', t('table.keyboardDesc'));
     for (const [action, label] of actions) {
       const button = make('button', label);
       button.dataset.tableAction = action;
@@ -156,8 +159,8 @@ function enhanceTable(table, interactive = true) {
   if (interactive && table.dataset.tableFilter === 'true') {
     const filter = make('input');
     filter.type = 'search';
-    filter.placeholder = '筛选表格';
-    filter.setAttribute('aria-label', '筛选表格');
+    filter.placeholder = t('table.filterPlaceholder');
+    filter.setAttribute('aria-label', t('table.filterPlaceholder'));
     filter.addEventListener('input', () => {
       for (const row of table.tBodies[0].rows) row.hidden = !row.textContent.toLowerCase().includes(filter.value.toLowerCase());
     });
@@ -197,7 +200,7 @@ function getDiagramFrame() {
   const policy = "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'unsafe-inline'; img-src data:";
   diagramFrame = Promise.all(['mermaid.min.js', 'diagram.js'].map(async file => {
     const response = await fetch(new URL(file, assets));
-    if (!response.ok) throw new Error('无法加载 Mermaid 组件：' + response.status);
+    if (!response.ok) throw new Error(t('mermaid.loadFailed', { status: response.status }));
     return (await response.text()).replace(/<\/script/gi, '<\\/script');
   })).then(scripts => new Promise(resolve => {
     frame.addEventListener('load', () => resolve(frame), { once: true });
@@ -259,7 +262,7 @@ async function createDiagramImage(text, theme, isCurrent) {
   const data = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       channel.port1.close();
-      reject(new Error('Mermaid 图表渲染超时'));
+      reject(new Error(t('mermaid.timeout')));
     }, 15000);
     channel.port1.onmessage = event => {
       clearTimeout(timer);
@@ -271,7 +274,7 @@ async function createDiagramImage(text, theme, isCurrent) {
   if (!isCurrent()) return;
   if (typeof data.svg !== 'string') throw new Error('Mermaid · ' + data.error);
   const image = make('img');
-  image.alt = 'Mermaid 图表';
+  image.alt = t('mermaid.alt');
   if (data.width > 0) image.width = Math.ceil(data.width);
   image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.svg);
   await image.decode();
@@ -337,7 +340,7 @@ function renderRichContent(root, theme, previousFigure, interactive = true) {
           const data = JSON.parse(source);
           const fields = (data.fields || Object.keys(data.items[0] || {})).map(f => typeof f === 'string' ? { key: f } : f);
           replaceBlock(pre, renderTable(data, fields));
-        } catch { pre.before(make('p', 'JSON 表格格式无效')); }
+        } catch { pre.before(make('p', t('table.invalidJson'))); }
         break;
       }
       default:

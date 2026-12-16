@@ -6,6 +6,8 @@
  *
  * Description: 展示分级目录，并同步预览的当前章节。
  */
+import { t } from './i18n.js';
+
 export function createContentsList(headings, sidebar = false) {
   const root = document.createElement('ul');
   const lists = [root];
@@ -104,13 +106,13 @@ export function bindContentsView(workspace, reader, toggle, revealSection) {
   return function updateContents(headings, canExport) {
     outline.hidden = toggle.hidden = !canExport;
     if (!canExport) toggleContents(false);
-    outline.querySelector('#export-toc').textContent = headings.length ? '导出到文首' : '清除文首目录';
+    outline.querySelector('#export-toc').textContent = headings.length ? t('toc.export') : t('toc.clear');
     const next = JSON.stringify(headings);
     if (next !== signature) {
       navigation.replaceChildren(createContentsList(headings, true));
-      outline.querySelector('#toc-status').textContent = headings.length ? '' : '暂无标题';
       signature = next;
     }
+    outline.querySelector('#toc-status').textContent = headings.length ? '' : t('toc.empty');
     targets = [];
     for (const link of navigation.querySelectorAll('a')) {
       const target = document.getElementById(link.getAttribute('href').slice(1))?.parentElement;

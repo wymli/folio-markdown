@@ -8,6 +8,7 @@
  */
 import diffTools from '../src/diff.cjs';
 import { refreshDiagramTheme, renderStaticMarkdown } from './markdown.js';
+import { t } from './i18n.js';
 
 const { diffLines, diffInlineTokens, buildSourceHunks, diffBlocks } = diffTools;
 
@@ -206,8 +207,8 @@ function buildListDiff(oldList, newList) {
 function buildDiagramDiff(oldFigure, newFigure) {
   const pair = make('div', null, 'diff-diagram-pair');
   for (const [label, cls, figure] of [
-    ['变更前', 'diff-diagram-before', oldFigure],
-    ['变更后', 'diff-diagram-after', newFigure],
+    [t('diff.before'), 'diff-diagram-before', oldFigure],
+    [t('diff.after'), 'diff-diagram-after', newFigure],
   ]) {
     const card = make('div', null, 'diff-diagram-card ' + cls);
     card.append(make('div', label, 'diff-diagram-tag'), figure);
@@ -348,7 +349,7 @@ export function bindDiffView(reader, get, callbacks) {
         baseText: data.headText ?? '',
         baseHtml: data.headHtml ?? '',
         baseHeadings: data.headHeadings || [],
-        label: data.untracked ? '对比 Git（新建未提交）' : '对比 Git HEAD',
+        label: data.untracked ? t('diff.compareUntracked') : t('diff.compareHead'),
       };
     }
     if (baseKey === 'disk') {
@@ -356,7 +357,7 @@ export function bindDiffView(reader, get, callbacks) {
         baseText: data.diskText ?? '',
         baseHtml: data.diskHtml ?? '',
         baseHeadings: data.diskHeadings || [],
-        label: '对比已保存版本',
+        label: t('diff.compareSaved'),
       };
     }
     return null;
@@ -369,7 +370,7 @@ export function bindDiffView(reader, get, callbacks) {
     hunkCounter.hidden = count === 0;
     if (count > 0) {
       const current = activeHunk >= 0 ? activeHunk + 1 : 0;
-      hunkCounter.textContent = current ? `${current} / ${count}` : `${count} 处变更`;
+      hunkCounter.textContent = current ? `${current} / ${count}` : t('diff.changeCount', { count });
     }
   }
 
@@ -428,7 +429,7 @@ export function bindDiffView(reader, get, callbacks) {
         if (hiddenNodes.length === 1) {
           article.append(hiddenNodes[0]);
         } else {
-          article.append(buildCollapsedPlaceholder(`展开未变更的 ${hiddenNodes.length} 个区块`, hiddenNodes));
+          article.append(buildCollapsedPlaceholder(t('diff.expandBlocks', { count: hiddenNodes.length }), hiddenNodes));
         }
       }
     }
@@ -479,7 +480,7 @@ export function bindDiffView(reader, get, callbacks) {
         const tr = make('tr', null, 'diff-src-collapsed');
         const td = make('td');
         td.colSpan = 4;
-        const btn = make('button', `展开未变更的 ${item.rows.length} 行`, 'diff-expand');
+        const btn = make('button', t('diff.expandLines', { count: item.rows.length }), 'diff-expand');
         btn.type = 'button';
         btn.onclick = () => {
           tr.replaceWith(...item.rows.map(buildSourceRow));
@@ -508,7 +509,7 @@ export function bindDiffView(reader, get, callbacks) {
     for (const btn of modeButtons) {
       btn.setAttribute('aria-pressed', String(btn.dataset.diffMode === mode));
     }
-    scopeButton.textContent = onlyChanges ? '仅看变更' : '完整视图';
+    scopeButton.textContent = onlyChanges ? t('diff.onlyChanges') : t('diff.fullView');
     scopeButton.setAttribute('aria-pressed', String(onlyChanges));
 
     const selected = getSelectedTexts(data, baseKey);
@@ -516,9 +517,9 @@ export function bindDiffView(reader, get, callbacks) {
     hunks = [];
 
     if (!selected) {
-      baselineLabel.textContent = '无对比基线';
+      baselineLabel.textContent = t('diff.noBaseline');
       stats.replaceChildren();
-      body.replaceChildren(make('div', '当前文档未保存到磁盘且不在 Git 仓库中，暂无可对比的历史版本。', 'diff-empty'));
+      body.replaceChildren(make('div', t('diff.noBaselineDesc'), 'diff-empty'));
       updateHunkNav();
       return;
     }
@@ -535,8 +536,8 @@ export function bindDiffView(reader, get, callbacks) {
 
     if (selected.baseText === data.currentText) {
       const msg = baseKey === 'head'
-        ? (data.untracked ? '文档为空，暂无变更。' : '与 Git HEAD 内容一致，当前无变更。')
-        : '与已保存版本一致，当前无变更。';
+        ? (data.untracked ? t('diff.emptyUntracked') : t('diff.sameHead'))
+        : t('diff.sameSaved');
       body.replaceChildren(make('div', msg, 'diff-empty'));
       updateHunkNav();
       return;
@@ -561,7 +562,7 @@ export function bindDiffView(reader, get, callbacks) {
     toggleButton.setAttribute('aria-pressed', 'true');
     callbacks.onToggle(true);
     view.hidden = false;
-    body.replaceChildren(make('div', '正在加载变更对比…', 'diff-empty'));
+    body.replaceChildren(make('div', t('diff.loading'), 'diff-empty'));
     requestRefresh();
   }
 
@@ -605,6 +606,9 @@ export function bindDiffView(reader, get, callbacks) {
     },
     refreshTheme() {
       if (active) refreshDiagramTheme(body);
+    },
+    refreshLocale() {
+      if (active) renderView();
     },
     receive(data) {
       if (!active || data.id !== requestId) return;

@@ -6,6 +6,8 @@
  *
  * Description: 控制预览与编辑面板的方向和分隔线位置。
  */
+import { t } from './i18n.js';
+
 const layouts = {
   stacked: { axis: 'clientY', size: 'height', orientation: 'horizontal', previous: 'ArrowUp', next: 'ArrowDown', minPreview: 90, minEditor: 110, initial: 68 },
   sideBySide: { axis: 'clientX', size: 'width', orientation: 'vertical', previous: 'ArrowLeft', next: 'ArrowRight', minPreview: 160, minEditor: 210, initial: 50 },
@@ -33,7 +35,7 @@ export function bindSplitView(panes, savePreference) {
     divider.setAttribute('aria-valuemin', min);
     divider.setAttribute('aria-valuemax', max);
     divider.setAttribute('aria-valuenow', Math.round(value));
-    divider.setAttribute('aria-valuetext', '预览区占 ' + Math.round(value) + '%');
+    divider.setAttribute('aria-valuetext', t('split.previewShare', { percent: Math.round(value) }));
     return value;
   }
 

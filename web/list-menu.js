@@ -7,9 +7,10 @@
  * Description: 定位 Markdown 列表项并展示同级新增与删除菜单。
  */
 import { bindActionHandle, showActionMenu } from './action-menu.js';
+import { t } from './i18n.js';
 
 export function getRemoveItemLabel(item) {
-  return item.querySelector('ul,ol') ? '删除此项及子项' : '删除此项';
+  return item.querySelector('ul,ol') ? t('list.removeItemWithChildren') : t('list.removeItem');
 }
 
 function findListItem(event) {
@@ -41,7 +42,7 @@ export function bindListMenu(content, canEdit, editList) {
     const list = item.parentElement;
     handle.style.setProperty('--marker-space', list.style.getPropertyValue('--marker-space'));
     const index = Array.prototype.indexOf.call(list.children, item);
-    handle.title = '第 ' + (index + 1) + ' 项操作';
+    handle.title = t('list.itemMenuTitle', { index: index + 1 });
     handle.setAttribute('aria-label', handle.title);
   }
 
@@ -58,10 +59,10 @@ export function bindListMenu(content, canEdit, editList) {
     menu = showActionMenu({
       kind: 'list', trigger: handle, title: handle.title, pointerOpen: event.detail > 0,
       actions: [
-        { label: '上方新增', run: () => editList(item, 'above') },
-        { label: '下方新增', run: () => editList(item, 'below') },
+        { label: t('list.addAbove'), run: () => editList(item, 'above') },
+        { label: t('list.addBelow'), run: () => editList(item, 'below') },
         { label: getRemoveItemLabel(item), getRemovalTargets: () => [item], run: () => editList(item, 'item') },
-        { label: '删除本级列表', getRemovalTargets: () => [list], run: () => editList(item, 'list') },
+        { label: t('list.removeList'), getRemovalTargets: () => [list], run: () => editList(item, 'list') },
       ],
     });
     menu.addEventListener('toggle', event => {

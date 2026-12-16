@@ -136,8 +136,8 @@
 @supports (appearance: base-select) {
   #theme, #theme::picker(select) { appearance: base-select; }
   #theme {
-    width: 128px; padding: 4px 7px; gap: 4px; align-items: center;
-    font: inherit; line-height: 16px;
+    width: 126px; height: 28px; padding: 0 8px; gap: 5px; align-items: center;
+    border-radius: 6px; font: inherit; line-height: 1;
   }
   #theme:is(:hover,:open) { border-color: var(--accent); }
   #theme::picker-icon { color: var(--muted); }

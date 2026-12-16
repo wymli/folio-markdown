@@ -8,6 +8,7 @@
  */
 import alertTools from '../src/alert.cjs';
 import { bindActionHandle, showActionMenu } from './action-menu.js';
+import { t } from './i18n.js';
 
 const { alertTypes } = alertTools;
 const icons = {
@@ -30,12 +31,17 @@ function createAlertIcon(type) {
 }
 
 function createMenuLabel(type) {
-  const { title, label } = alertTypes[type];
+  const { title } = alertTypes[type];
+  const label = t('alert.' + type);
   const option = document.createElement('span');
   option.className = 'alert-option markdown-alert-' + type;
-  const detail = document.createElement('span');
-  detail.textContent = label;
-  option.append(createAlertIcon(type), title, detail);
+  if (label && label.toLowerCase() !== title.toLowerCase()) {
+    const detail = document.createElement('span');
+    detail.textContent = label;
+    option.append(createAlertIcon(type), title, detail);
+  } else {
+    option.append(createAlertIcon(type), title);
+  }
   return option;
 }
 
@@ -45,7 +51,7 @@ export function createAlertDraft(type, input) {
   const title = document.createElement('p');
   title.className = 'markdown-alert-title';
   title.append(createAlertIcon(type), alertTypes[type].title);
-  input.placeholder = '输入提示内容';
+  input.placeholder = t('alert.placeholder');
   block.append(title, input);
   return block;
 }
@@ -70,7 +76,7 @@ export function bindAlerts(content, insertButton, editor) {
       }));
       menu = showActionMenu({
         kind: 'alert', trigger, actions,
-        title: current ? '切换提示块类型' : '插入提示块',
+        title: current ? t('alert.switchTitle') : t('alert.insertTitle'),
       });
     });
   }
@@ -86,10 +92,19 @@ export function bindAlerts(content, insertButton, editor) {
       const trigger = document.createElement('button');
       trigger.type = 'button';
       trigger.className = 'alert-switch';
-      trigger.textContent = '切换类型';
-      trigger.title = '当前类型为 ' + alertTypes[type].title;
+      trigger.dataset.alertType = type;
+      trigger.textContent = t('alert.switchButton');
+      trigger.title = t('alert.currentType', { type: alertTypes[type].title });
       bindPicker(trigger, next => editor.change(block, next), type);
       title.before(trigger);
+    }
+  }
+
+  function refreshLocale() {
+    for (const trigger of content.querySelectorAll('.alert-switch')) {
+      const type = trigger.dataset.alertType;
+      trigger.textContent = t('alert.switchButton');
+      if (type && alertTypes[type]) trigger.title = t('alert.currentType', { type: alertTypes[type].title });
     }
   }
 
@@ -99,6 +114,7 @@ export function bindAlerts(content, insertButton, editor) {
   return {
     decorate: decorateAlerts,
     dismiss: dismissMenu,
+    refreshLocale,
     get inserting() { return insertButton.getAttribute('aria-expanded') === 'true'; },
   };
 }

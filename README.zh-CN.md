@@ -142,7 +142,7 @@ Windows 可使用 `py -3 scripts/install.py`。
 
 ## GitLab 语法兼容性
 
-以下对照 [GitLab Flavored Markdown（GLFM）官方文档](https://docs.gitlab.com/user/markdown/)，说明 Folio `0.6.36` 本地离线预览时的支持情况（无需 GitLab 账号或 Token）。
+以下对照 [GitLab Flavored Markdown（GLFM）官方文档](https://docs.gitlab.com/user/markdown/)，说明 Folio `0.6.38` 本地离线预览时的支持情况（无需 GitLab 账号或 Token）。
 
 ### 正文与导航
 
@@ -182,35 +182,6 @@ Windows 可使用 `py -3 scripts/install.py`。
 | `<video controls>` / `<audio controls>` | **部分支持**（支持原生标签，图片语法不自动转为播放器） |
 | 图片浮层、`{width=...}`、`{.float-*}`、嵌入 `iframe` | **未支持** |
 | 项目引用（`@user`、`#123`、`!123`、`~label`）、`::include`、GLQL、Wiki 链接、Placeholders | **依赖 GitLab**（保留原文，不请求 GitLab 接口） |
-
-## 开发、验证与发布
-
-需要 Node.js 22 或以上版本。在项目目录运行以下命令，按 `F5` 启动 Extension Development Host：
-
-```sh
-npm ci
-npm run build
-npm test
-python3 -B -m unittest discover -s test -p test_install.py
-npm run package
-```
-
-- `npm run test:ui`：使用 Playwright 启动独立 VS Code 实例运行端到端测试（Linux 无显示器环境可用 `xvfb-run -a npm run test:ui`）。
-- `npm run test:gitlab`：以 GitLab 18.7.6 公开文档为回归基线校验渲染结果。
-
-### 通过 GitHub Actions 自动发布
-
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml) 在推送 `v*` 标签或手动触发 `workflow_dispatch` 时，自动运行测试、打包同一份 `folio-markdown.vsix` 并同步发布：
-
-1. **VS Code Marketplace（OIDC Trusted Publishing，免 PAT）**：在 `production` 环境下通过 `vsce publish --oidc` 发布，无需长期 Token。
-2. **Open VSX**：首次发布使用 `secrets.OVSX_PAT`；首个版本上线后可在 Open VSX 绑定 Trusted Publisher，并设置变量 `OVSX_TRUSTED_PUBLISHING=true` 切换为免密发布。
-3. **GitHub Releases**：推送 `v*` 标签时自动创建 Release 并附带 `folio-markdown.vsix`。
-
-```sh
-# 确认版本号与 CHANGELOG.md 一致后打标签触发发布
-git tag v0.6.36
-git push origin v0.6.36
-```
 
 ## 许可证
 

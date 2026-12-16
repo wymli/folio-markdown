@@ -48,7 +48,7 @@ function validateTableIndex(index, min, max) {
   if (!Number.isInteger(index) || index < min || index > max) throw new RangeError('所选行列超出表格范围。');
 }
 
-function extendTable(source, rows, width, axis, index = axis === 'row' ? rows.length : width) {
+function extendTable(source, rows, width, axis, index = axis === 'row' ? rows.length : width, columnLabelPrefix = '列 ') {
   const lines = source.split('\n');
   if (axis === 'row') {
     validateTableIndex(index, 1, rows.length);
@@ -57,7 +57,7 @@ function extendTable(source, rows, width, axis, index = axis === 'row' ? rows.le
     return lines.join('\n');
   }
   validateTableIndex(index, 0, width);
-  const values = ['列 ' + (width + 1), '---'];
+  const values = [columnLabelPrefix + (width + 1), '---'];
   return updateColumns(lines, rows, (line, row, lineIndex) => {
     const value = values[lineIndex] || '';
     if (!index && !row.opened) {

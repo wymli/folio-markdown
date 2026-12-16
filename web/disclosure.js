@@ -10,6 +10,7 @@ import disclosure from '../src/disclosure.cjs';
 import inlineFormat from '../src/inline-format.cjs';
 import textTools from '../src/text.cjs';
 import tableTools from '../src/table.cjs';
+import { t } from './i18n.js';
 
 const { parseDetails, formatDetails, getSelectionRange } = disclosure;
 const { resolveInlineSelection, toggleInlineFormat } = inlineFormat;
@@ -215,7 +216,7 @@ export function bindDisclosures(content, get, editor) {
     const { source, range, parts, label, blocks } = draft;
     const current = editor.getText();
     const rebased = rebaseRange(range, source, current);
-    if (!rebased) return editor.warn('原文已更改，请复制草稿后重新选择。');
+    if (!rebased) return editor.warn(t('details.changedWarn'));
     const value = blocks ? source.slice(range.start, range.end) : body.value;
     const summary = parts && title.value === label ? null : title.value;
     let text = formatDetails(summary, value, parts);
@@ -234,7 +235,7 @@ export function bindDisclosures(content, get, editor) {
     const position = editor.position(target);
     const range = getSelectionRange(source, position, position);
     const parts = range && parseDetails(source.slice(range.start, range.end));
-    if (!parts) return editor.warn('无法定位折叠块，请通过整块编辑修改。');
+    if (!parts) return editor.warn(t('details.locateWarn'));
     if (remove) return editor.apply(range, parts.body);
     const summary = target.querySelector(':scope > summary').cloneNode(true);
     summary.querySelector('.details-actions')?.remove();
@@ -247,11 +248,12 @@ export function bindDisclosures(content, get, editor) {
       if (!summary || summary.querySelector('.details-actions')) continue;
       const buttons = document.createElement('span');
       buttons.className = 'details-actions';
-      for (const [label, remove] of [['编辑', false], ['解除折叠', true]]) {
+      for (const [key, remove] of [['details.edit', false], ['details.unwrap', true]]) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = label;
-        button.setAttribute('aria-label', remove ? label : '编辑折叠块');
+        button.dataset.detailsAction = remove ? 'unwrap' : 'edit';
+        button.textContent = t(key);
+        button.setAttribute('aria-label', remove ? t(key) : t('details.editAria'));
         button.onclick = event => {
           event.preventDefault();
           manageDetails(target, remove);
@@ -346,6 +348,14 @@ export function bindDisclosures(content, get, editor) {
     get editing() { return !!draft; },
     get selecting() { return !!selected; },
     refresh() { hideSelection(); decorateDetails(); },
+    refreshLocale() {
+      for (const button of content.querySelectorAll('.details-actions button')) {
+        const unwrap = button.dataset.detailsAction === 'unwrap';
+        const key = unwrap ? 'details.unwrap' : 'details.edit';
+        button.textContent = t(key);
+        button.setAttribute('aria-label', unwrap ? t(key) : t('details.editAria'));
+      }
+    },
     insert(after, range) {
       openForm({ source: editor.getText(), range }, after ? after.nextElementSibling : content.firstElementChild);
     },

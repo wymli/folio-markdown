@@ -65,7 +65,7 @@ function hasManagedContents(source) {
   return source.includes(startMarker) && getContentsOpening(source).managed;
 }
 
-function getContentsEdit(source, headings) {
+function getContentsEdit(source, headings, locale = 'zh-CN') {
   const { contentStart, front, leading, body, managed } = getContentsOpening(source);
   let start = contentStart;
   let end = start;
@@ -74,12 +74,17 @@ function getContentsEdit(source, headings) {
     const closing = body.indexOf('\n' + endMarker);
     const after = closing + 1 + endMarker.length;
     if (closing < 0 || (after < body.length && body[after] !== '\n')) {
-      throw new Error('文首目录的结束标记不完整，请检查 ' + endMarker);
+      throw new Error(locale === 'en'
+        ? 'Incomplete closing TOC marker; please check ' + endMarker
+        : '文首目录的结束标记不完整，请检查 ' + endMarker);
     }
     // 完整目录只包含标签、空行和链接列表，避免跨过正文误替换。
     const rows = body.slice(startMarker.length, closing).split('\n');
-    if (!rows.every(line => !line.trim() || line === '**目录**' || /^ *- \[.*\]\(#.*\)$/.test(line))) {
-      throw new Error('目录标记内含有正文，请将正文移到目录标记之外。');
+    const isTocTitle = line => line === '**目录**' || line === '**Table of Contents**';
+    if (!rows.every(line => !line.trim() || isTocTitle(line) || /^ *- \[.*\]\(#.*\)$/.test(line))) {
+      throw new Error(locale === 'en'
+        ? 'Body content found inside TOC markers. Move it outside before exporting.'
+        : '目录标记内含有正文，请将正文移到目录标记之外。');
     }
     end = start + after;
     if (!headings.length) {
@@ -99,7 +104,8 @@ function getContentsEdit(source, headings) {
     const label = title.replace(/[\\[\]`*_<>~$&|]/g, '\\$&');
     return '  '.repeat(depth) + '- [' + label + '](' + href + ')';
   });
-  const block = [startMarker, '', '**目录**', '', ...links, '', endMarker].join('\n');
+  const tocHeading = locale === 'en' ? '**Table of Contents**' : '**目录**';
+  const block = [startMarker, '', tocHeading, '', ...links, '', endMarker].join('\n');
   const prefix = front && start === contentStart ? '\n\n' : '';
   const following = source.slice(end);
   const suffix = !following || following.startsWith('\n\n') ? '' : following.startsWith('\n') ? '\n' : '\n\n';

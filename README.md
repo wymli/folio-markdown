@@ -136,7 +136,7 @@ Select from **Auto (Follow VS Code)** or 20 curated themes via the toolbar (`fol
 
 ## GitLab Flavored Markdown Compatibility
 
-Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.36` (offline, no GitLab account or token required).
+Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.38` (offline, no GitLab account or token required).
 
 ### Prose & Navigation
 
@@ -176,35 +176,6 @@ Local rendering status against the [GitLab Flavored Markdown (GLFM) documentatio
 | `<video controls>` / `<audio controls>` | **Partial** (HTML tags supported; Markdown image syntax does not auto-convert to players) |
 | Image lightbox / `{width=...}` / `{.float-*}` / iframes | **Not supported** |
 | GitLab references (`@user`, `#123`, `!123`, `~label`), `::include`, GLQL, Wiki links, placeholders | **GitLab-dependent** (preserved literally without querying GitLab) |
-
-## Development & Publishing
-
-Requires **Node.js 22+**. Press `F5` in VS Code to launch an Extension Development Host.
-
-```sh
-npm ci
-npm run build
-npm test
-python3 -B -m unittest discover -s test -p test_install.py
-npm run package
-```
-
-- `npm run test:ui`: Playwright E2E tests against an isolated VS Code instance (use `VSCODE_EXECUTABLE` or `xvfb-run -a npm run test:ui` on headless Linux).
-- `npm run test:gitlab`: Regression baseline against public GitLab 18.7.6 repository documents.
-
-### Automated Publishing (GitHub Actions)
-
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs tests, builds one `folio-markdown.vsix`, and publishes automatically on `v*` tags or manual `workflow_dispatch`:
-
-1. **VS Code Marketplace (OIDC Trusted Publishing)**: Uses `vsce publish --oidc` under the `production` environment—no long-lived PAT required.
-2. **Open VSX**: Uses `secrets.OVSX_PAT` (required for initial publication), or `ovsx publish --trusted-publishing` once `vars.OVSX_TRUSTED_PUBLISHING=true` is enabled.
-3. **GitHub Releases**: Automatically creates a release attached with `folio-markdown.vsix` for `v*` tags.
-
-```sh
-# Tag and trigger automated release
-git tag v0.6.36
-git push origin v0.6.36
-```
 
 ## License
 

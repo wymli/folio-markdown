@@ -18,6 +18,7 @@ const { savePastedImages } = require('./images.cjs');
 const { getImageReference } = require('./image-assets.cjs');
 const { getImageWorkspace, planImageCleanup, confirmImageRemoval, restoreImages } = require('./image-workspace.cjs');
 const { getDifference } = require('./text.cjs');
+const { SUPPORTED_LANGUAGES, resolveLocale, createTranslator } = require('./i18n.cjs');
 
 const viewType = 'folio.markdown';
 
@@ -44,11 +45,11 @@ function resolveDocumentLink(uri, href) {
   return target.with({ fragment: link.fragment });
 }
 
-async function loadWebview(extensionUri, webview, trusted) {
+async function loadWebview(extensionUri, webview, trusted, locale) {
   const dir = vscode.Uri.joinPath(extensionUri, 'dist', 'web');
   const template = await readFile(vscode.Uri.joinPath(dir, 'editor.html').fsPath, 'utf8');
   const nonce = randomBytes(18).toString('base64');
-  return template.replaceAll('{{nonce}}', nonce).replaceAll('{{csp}}', webview.cspSource)
+  return template.replaceAll('{{lang}}', locale).replaceAll('{{nonce}}', nonce).replaceAll('{{csp}}', webview.cspSource)
     .replaceAll('{{media}}', trusted ? 'https: http:' : '')
     .replaceAll('{{assets}}', webview.asWebviewUri(dir).toString());
 }
@@ -81,8 +82,11 @@ function activate(context) {
     let preview;
     let ready = false;
     const readTheme = () => vscode.workspace.getConfiguration('folio').get('theme', 'auto');
+    const readLanguage = () => vscode.workspace.getConfiguration('folio').get('language', 'auto');
+    const readLocale = () => resolveLocale(readLanguage(), vscode.env.language);
+    const t = (key, params) => createTranslator(readLocale())(key, params);
     function sendSettings() {
-      post({ type: 'settings', theme: readTheme(),
+      post({ type: 'settings', theme: readTheme(), language: readLanguage(), locale: readLocale(),
         localDir: webview.asWebviewUri(directory).toString().replace(/\/?$/, '/'),
         localRoot: webview.asWebviewUri(root).toString().replace(/\/?$/, '/'),
         trusted: vscode.workspace.isTrusted, manageImages: !!getImageWorkspace(context, uri) });
@@ -116,7 +120,9 @@ function activate(context) {
     }), vscode.workspace.onDidSaveTextDocument(saved => {
       if (saved === document && ready) post({ type: 'saved', version: document.version });
     }), vscode.workspace.onDidChangeConfiguration(event => {
-      if (ready && event.affectsConfiguration('folio.theme', uri)) sendSettings();
+      if (ready && (event.affectsConfiguration('folio.theme', uri) || event.affectsConfiguration('folio.language', uri))) {
+        sendSettings();
+      }
     }));
     async function handleMessage(message) {
       switch (message.type) {
@@ -148,6 +154,11 @@ function activate(context) {
         case 'theme':
           if (themes.includes(message.value)) {
             await vscode.workspace.getConfiguration('folio').update('theme', message.value, vscode.ConfigurationTarget.Global);
+          }
+          return;
+        case 'language':
+          if (SUPPORTED_LANGUAGES.includes(message.value)) {
+            await vscode.workspace.getConfiguration('folio').update('language', message.value, vscode.ConfigurationTarget.Global);
           }
           return;
         case 'retry': return scheduleRender();
@@ -186,8 +197,9 @@ function activate(context) {
           return vscode.commands.executeCommand('workbench.action.openSettings', 'folio.optimize');
         case 'optimize': {
           const snap = getSnapshot(document);
+          const locale = readLocale();
           try {
-            if (message.version !== snap.version) throw new Error('文档已更改，请重新优化。');
+            if (message.version !== snap.version) throw new Error(t('host.docChangedReoptimize'));
             const config = vscode.workspace.getConfiguration('folio.optimize', uri);
             const result = optimizeMarkdown(snap.text, {
               brackets: config.get('brackets', true),
@@ -202,16 +214,20 @@ function activate(context) {
             let warning;
             if (config.get('unusedImages', true)) {
               try {
-                count = await planImageCleanup(context, document, result, edit);
+                count = await planImageCleanup(context, document, result, edit, locale);
               } catch (error) {
                 edit = changed ? createEdit(snap.text, change) : new vscode.WorkspaceEdit();
-                warning = '已跳过图片清理，' + error.message;
+                warning = t('host.skippedImageCleanup', { reason: error.message });
               }
             }
-            if (document.version !== snap.version) throw new Error('文档已更改，请重新优化。');
-            if ((changed || count) && !await vscode.workspace.applyEdit(edit)) throw new Error('未能写入优化结果，请重试。');
-            const summary = [changed && '已优化全文', count && `已清理 ${count} 张未引用图片`, warning].filter(Boolean);
-            post({ type: 'optimizeResult', message: summary.join('，') || '无需优化', error: !!warning });
+            if (document.version !== snap.version) throw new Error(t('host.docChangedReoptimize'));
+            if ((changed || count) && !await vscode.workspace.applyEdit(edit)) throw new Error(t('host.optimizeApplyFailed'));
+            const summary = [
+              changed && t('host.optimizedText'),
+              count && t('host.cleanedImages', { count }),
+              warning,
+            ].filter(Boolean);
+            post({ type: 'optimizeResult', message: summary.join(t('host.listSeparator')) || t('host.noOptimizeNeeded'), error: !!warning });
           } catch (error) {
             post({ type: 'optimizeResult', message: error.message, error: true });
           }
@@ -220,20 +236,21 @@ function activate(context) {
         case 'copyImageReference':
         case 'removeImage': {
           const snap = getSnapshot(document);
+          const locale = readLocale();
           try {
-            if (message.version !== snap.version) throw new Error('文档已更改，请重新选择图片。');
+            if (message.version !== snap.version) throw new Error(t('status.docChangedReselectImage'));
             const reference = getImageReference(snap.text, message.position);
             if (message.type === 'copyImageReference') {
               await vscode.env.clipboard.writeText(snap.text.slice(reference.start, reference.end));
-              return post({ type: 'imageResult', message: '已复制图片引用' });
+              return post({ type: 'imageResult', message: t('host.copiedImageRef') });
             }
             const edit = createEdit(snap.text, { ...reference, text: '' });
             const status = message.file === true
-              ? await confirmImageRemoval(context, document, snap, reference, edit)
-              : '已删除引用';
+              ? await confirmImageRemoval(context, document, snap, reference, edit, locale)
+              : t('host.removedRef');
             if (!status) return;
-            if (document.version !== snap.version) throw new Error('文档已更改，请重新选择图片。');
-            if (!await vscode.workspace.applyEdit(edit)) throw new Error('删除失败，请重试。');
+            if (document.version !== snap.version) throw new Error(t('status.docChangedReselectImage'));
+            if (!await vscode.workspace.applyEdit(edit)) throw new Error(t('host.deleteFailed'));
             post({ type: 'imageResult', message: status });
           } catch (error) {
             post({ type: 'imageResult', message: error.message, error: true });
@@ -243,12 +260,12 @@ function activate(context) {
         case 'pasteImages': {
           const { id, timestamp, images } = message;
           try {
-            if (uri.scheme !== 'file') throw new Error('请先将 Markdown 文档保存到可写的文件夹。');
+            if (uri.scheme !== 'file') throw new Error(t('host.saveFileFirst'));
             const layout = vscode.workspace.getConfiguration('folio.imagePaste', uri).get('directory', 'perFile');
-            const links = await savePastedImages(uri.fsPath, layout, timestamp, images);
+            const links = await savePastedImages(uri.fsPath, layout, timestamp, images, readLocale());
             return post({ type: 'pasteResult', id, links });
           } catch (error) {
-            const reason = error.code ? '无法写入图片，请检查目录权限和磁盘空间。' : error.message;
+            const reason = error.code ? t('host.writeImageFailed') : error.message;
             return post({ type: 'pasteResult', id, error: reason });
           }
         }
@@ -260,20 +277,20 @@ function activate(context) {
             await vscode.env.clipboard.writeText(text);
           } catch (error) {
             console.error('Folio clipboard write failed', error);
-            vscode.window.setStatusBarMessage('复制失败，请重试', 3000);
+            vscode.window.setStatusBarMessage(t('status.copyFailed'), 3000);
             return post({ type: 'copyResult', id, error: true });
           }
-          vscode.window.setStatusBarMessage(message.type === 'copyCell' ? '已复制单元格' : '已复制选区', 1500);
+          vscode.window.setStatusBarMessage(message.type === 'copyCell' ? t('host.copiedCell') : t('host.copiedSelection'), 1500);
           return post({ type: 'copyResult', id });
         }
         case 'exportContents': {
           const snap = getSnapshot(document);
           try {
-            if (message.version !== snap.version) throw new Error('文档已更改，请重新导出目录。');
-            const change = getContentsEdit(snap.text, getPreview(snap).headings);
-            if (!change) return post({ type: 'contentsResult', message: '目录已是最新' });
-            if (!await applyChange(snap.text, change)) throw new Error('未能写入目录，请重试。');
-            post({ type: 'contentsResult', message: change.text ? '目录已写入文首' : '文首目录已清除' });
+            if (message.version !== snap.version) throw new Error(t('host.docChangedReexportToc'));
+            const change = getContentsEdit(snap.text, getPreview(snap).headings, readLocale());
+            if (!change) return post({ type: 'contentsResult', message: t('host.tocUpToDate') });
+            if (!await applyChange(snap.text, change)) throw new Error(t('host.tocWriteFailed'));
+            post({ type: 'contentsResult', message: change.text ? t('host.tocExported') : t('host.tocCleared') });
           } catch (error) {
             post({ type: 'contentsResult', message: error.message });
           }
@@ -312,11 +329,14 @@ function activate(context) {
       sessions.delete(session);
       subscriptions.forEach(item => item.dispose());
     });
-    webview.html = await loadWebview(context.extensionUri, webview, vscode.workspace.isTrusted);
+    webview.html = await loadWebview(context.extensionUri, webview, vscode.workspace.isTrusted, readLocale());
   }
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('folio.restoreImages', () => restoreImages(context).catch(showError)),
+    vscode.commands.registerCommand('folio.restoreImages', () => {
+      const locale = resolveLocale(vscode.workspace.getConfiguration('folio').get('language', 'auto'), vscode.env.language);
+      return restoreImages(context, locale).catch(showError);
+    }),
     vscode.window.registerCustomEditorProvider(viewType, { resolveCustomTextEditor }, {
       supportsMultipleEditorsPerDocument: true, webviewOptions: { retainContextWhenHidden: true, enableFindWidget: true },
     }),

@@ -51,7 +51,7 @@ function encodeSegment(name) {
     char => '%' + char.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase());
 }
 
-async function savePastedImages(documentPath, layout, timestamp, images) {
+async function savePastedImages(documentPath, layout, timestamp, images, locale = 'zh-CN') {
   if (typeof timestamp !== 'string' || !/^\d{14}$/.test(timestamp)) throw new Error('图片时间格式无效。');
   if (!Array.isArray(images) || !images.length) throw new Error('剪贴板中没有可用的图片。');
   const files = images.map(readImage);
@@ -86,7 +86,8 @@ async function savePastedImages(documentPath, layout, timestamp, images) {
     throw error;
   }
   const prefix = segments.map(encodeSegment).join('/');
-  return saved.map(file => '![图片](' + prefix + '/' + file + ')');
+  const alt = locale === 'en' ? 'Image' : '图片';
+  return saved.map(file => '![' + alt + '](' + prefix + '/' + file + ')');
 }
 
 module.exports = { savePastedImages, getImageExtension, createImageDirectory };

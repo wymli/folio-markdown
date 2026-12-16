@@ -6,6 +6,8 @@
  *
  * Description: 按 Markdown 标题层级管理章节范围、折叠状态和目录跳转。
  */
+import { t } from './i18n.js';
+
 export function bindSections(content, allButton, save, canToggle) {
   let folded = new Set();
   let preview;
@@ -23,13 +25,13 @@ export function bindSections(content, allButton, save, canToggle) {
     }
     for (const [id, button] of controls) {
       const closed = folded.has(id);
-      const label = closed ? '展开章节' : '折叠章节';
+      const label = closed ? t('section.expand') : t('section.fold');
       button.title = label;
-      button.setAttribute('aria-label', label + '「' + button.parentElement.getAttribute('aria-label') + '」');
+      button.setAttribute('aria-label', t('section.aria', { action: label, title: button.parentElement.getAttribute('aria-label') || '' }));
       button.setAttribute('aria-expanded', String(!closed));
     }
     allButton.hidden = controls.size === 0;
-    allButton.textContent = folded.size ? '展开全部' : '折叠全部';
+    allButton.textContent = folded.size ? t('toc.expandAll') : t('toc.foldAll');
     content.classList.toggle('has-sections', controls.size > 0);
   }
 
@@ -155,5 +157,6 @@ export function bindSections(content, allButton, save, canToggle) {
     reveal: revealSection,
     preview: previewSection,
     get: getSection,
+    refreshLocale: updateVisibility,
   };
 }

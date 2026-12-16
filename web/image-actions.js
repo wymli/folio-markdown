@@ -6,9 +6,11 @@
  *
  * Description: 在 Markdown 图片附近显示复制与删除选项。
  */
+import { t } from './i18n.js';
+
 async function getImagePng(src) {
   const response = await fetch(src);
-  if (!response.ok) throw new Error('读取图片失败');
+  if (!response.ok) throw new Error(t('image.readFailed'));
   const blob = await response.blob();
   if (blob.type === 'image/png') return blob;
   const bitmap = await createImageBitmap(blob);
@@ -45,10 +47,10 @@ export function bindImageActions(content, get, { canManage, showStatus, remove, 
     const local = src && !/^(?:[a-z][\w+.-]*:|\/\/)/i.test(src);
     const asset = local && /(?:^|\/)assets\//.test(src);
     file.disabled = !canManage() || !asset;
-    file.title = file.disabled ? '仅支持受信任工作区中 assets 目录下的本地图片' : '检查工作区内的其他引用';
+    file.title = file.disabled ? t('image.removeFileDisabled') : t('image.removeFileHint');
     copyPixels = local && image.naturalWidth && navigator.clipboard?.write && window.ClipboardItem;
-    copy.textContent = copyPixels ? '复制' : '复制引用';
-    copy.setAttribute('aria-label', copyPixels ? '复制图片' : '复制图片引用');
+    copy.textContent = copyPixels ? t('image.copy') : t('image.copyRef');
+    copy.setAttribute('aria-label', copyPixels ? t('image.copyAria') : t('image.copyRefAria'));
     actions.hidden = false;
     const box = image.getBoundingClientRect();
     const bounds = reader.getBoundingClientRect();
@@ -105,7 +107,7 @@ export function bindImageActions(content, get, { canManage, showStatus, remove, 
     if (!copyPixels) return copyReference(position);
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': getImagePng(image.src) })]);
-      showStatus('已复制图片');
+      showStatus(t('image.copied'));
     } catch {
       copyReference(position);
     }
