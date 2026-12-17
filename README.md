@@ -20,11 +20,19 @@ Local Markdown preview and in-place editor for VS Code (1.100+), compatible with
 
 ## Preview
 
-**Editorial Reading & Theme-Aware Mermaid Diagrams** — 20 classic and editorial light/dark themes that synchronize typography, tables, code blocks, alerts, and Mermaid diagrams.
+**Editorial Reading & Theme-Aware Mermaid Diagrams** — 20 classic and creative light/dark themes that synchronize typography, tables, code blocks, alerts, and Mermaid diagrams, with instant `EN / 中文` UI switching.
 
 ![Service architecture overview with theme-aware Mermaid diagram in Paper theme](docs/screenshots/overview-mermaid.png)
 
-**Dark Themes & Selection Formatting Toolbar** — Double-click prose or tables to edit in place; select any text to toggle bold, italic, underline, strikethrough, or inline code, alongside KaTeX math rendering.
+**Block Controls & Quick Insertion Bar** — Hover any block to access the left action cluster (`⋯` move/duplicate/copy/delete menu, collapsible wrap, and whole-block edit), plus the inline insertion bar (`Insert Raw / Table / List / Fold / Alert`) and table controls.
+
+![Block action controls and quick insertion bar in Moss theme](docs/screenshots/block-controls.png)
+
+**In-Place & Whole-Block Markdown Editing** — Double-click any paragraph, heading, list item, or table cell—or click the pencil icon to expand a full block or section in place without leaving the rendered view.
+
+![In-place whole-block Markdown editing in Botanical theme](docs/screenshots/inplace-editing.png)
+
+**Dark Themes & Selection Formatting Toolbar** — Select text in rendered view to toggle bold, italic, underline, strikethrough, or inline code with one click, alongside KaTeX math rendering.
 
 ![Release review notes and inline selection formatting toolbar in Obsidian theme](docs/screenshots/dark-inline-format.png)
 
@@ -86,6 +94,7 @@ If `.md` files open in another editor by default, press `F1`, run `View: Reopen 
 | Edit JSON & HTML tables | Click **Edit JSON** or **Edit HTML** above the table to edit source in place; `json:table` supports sorting, filtering, and Markdown cell rendering |
 | Built-in Diff viewer | Click **View Diff** in the toolbar to compare against `Git HEAD` or the last saved file, switch between **Rendered** and **Source** diff, toggle **Changes Only**, and jump across hunks (`Esc` to exit) |
 | Split source editing | Click **Edit Full Doc** for vertical or horizontal split editing with draggable divider and remembered layout ratios |
+| Quick Emoji picker | Click the floating Emoji button at the bottom-right corner to open 32 curated status/engineering icons—inserts directly at the caret while editing (with `Ctrl+Z` undo), or copies to clipboard in reading view |
 | Undo / Redo & sync | Shares VS Code's underlying `TextDocument`, preserving untouched source, line endings, and full undo/redo history |
 
 ### Images: Paste, Copy, Delete & Restore
@@ -129,6 +138,8 @@ You can toggle individual rules or add custom ordered literal replacements in `s
 
 Select from **Auto (Follow VS Code)** or 20 curated themes via the toolbar (`folio.theme`). Classic themes share clean editorial typography; creative themes customize headings, quotes, tables, code blocks, and Mermaid palettes.
 
+![Creative themes gallery: Blueprint, Neon, Lemon, Aurora, Seal, and Terminal](docs/screenshots/creative-themes.png)
+
 | Style | Light | Dark |
 | --- | --- | --- |
 | Classic | Codex Light, Paper, Mist, Sage, Lilac | Codex Dark, Nord, Graphite, Espresso, Moss |
@@ -136,7 +147,7 @@ Select from **Auto (Follow VS Code)** or 20 curated themes via the toolbar (`fol
 
 ## GitLab Flavored Markdown Compatibility
 
-Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.38` (offline, no GitLab account or token required).
+Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.41` (offline, no GitLab account or token required).
 
 ### Prose & Navigation
 
