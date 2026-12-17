@@ -44,9 +44,19 @@
   "config.theme.lemon": "Lemon",
   "config.theme.editorial": "Editorial",
   "config.theme.botanical": "Botanical",
+  "config.theme.sunbeam": "Sunbeam",
+  "config.theme.riviera": "Riviera",
+  "config.theme.matcha": "Matcha",
+  "config.theme.bauhaus": "Bauhaus",
+  "config.theme.rosewood": "Rosewood",
   "config.theme.aurora": "Aurora",
   "config.theme.neon": "Neon",
   "config.theme.terminal": "Terminal",
   "config.theme.obsidian": "Obsidian",
-  "config.theme.sakura": "Sakura"
+  "config.theme.sakura": "Sakura",
+  "config.theme.cyber2077": "Cyber 2077",
+  "config.theme.redteam": "Red Team",
+  "config.theme.synthwave": "Synthwave",
+  "config.theme.abyss": "Abyss",
+  "config.theme.ember": "Ember"
 }

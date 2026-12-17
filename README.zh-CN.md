@@ -14,13 +14,13 @@ Description: Folio Markdown 的中文安装、编辑、主题与 GitLab 语法�
 [![Open VSX](https://img.shields.io/open-vsx/v/weimingli/folio-markdown?label=Open%20VSX&color=2b5b84)](https://open-vsx.org/extension/weimingli/folio-markdown)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-适用于 VS Code 1.100 及以上版本的本地 Markdown 预览与就地编辑器（兼容 GitLab Flavored Markdown）。提供紧凑阅读排版、20 套明暗主题、主题化 Mermaid 图表与内置渲染/源码 Diff 视图。
+适用于 VS Code 1.100 及以上版本的本地 Markdown 预览与就地编辑器（兼容 GitLab Flavored Markdown）。提供紧凑阅读排版、30 套明暗主题、主题化 Mermaid 图表与内置渲染/源码 Diff 视图。
 
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=weimingli.folio-markdown) · [Open VSX](https://open-vsx.org/extension/weimingli/folio-markdown) · [GLFM 官方语法](https://docs.gitlab.com/user/markdown/) · [GLFM 兼容性](#gitlab-语法兼容性)
 
 ## 界面预览
 
-**阅读排版与主题化 Mermaid 图表**：内置 20 套经典与创意明暗主题，正文、表格、代码块、提示块与 Mermaid 图表自动同步配色，支持顶部一键切换中英双语界面。
+**阅读排版与主题化 Mermaid 图表**：内置 30 套经典与创意明暗主题，正文、表格、代码块、提示块与 Mermaid 图表自动同步配色，支持顶部一键切换中英双语界面。
 
 ![暖白纸张主题下的阅读视图与主题化 Mermaid 架构图](docs/screenshots/overview-mermaid.png)
 
@@ -142,18 +142,18 @@ Windows 可使用 `py -3 scripts/install.py`。
 
 ## 主题
 
-在工具栏「主题」中选择配色（保存于 `folio.theme`）。默认「跟随 VS Code」自动切换明暗；经典主题保留统一阅读排版，创意主题会联动标题、引用、表格、代码与 Mermaid 图表风格。
+在工具栏「主题」中选择配色（保存于 `folio.theme`）。默认「跟随 VS Code」自动切换明暗；经典主题保留统一阅读排版，创意主题会联动背景底纹、标题装饰、引用、表格、代码与 Mermaid 图表风格。
 
-![创意主题画廊：工程蓝图、霓虹街机、柠檬海报、极光之夜、朱印书页与磷光终端](docs/screenshots/creative-themes.png)
+![创意主题画廊：工程蓝图、赛博 2077、午后阳光、渗透暗网、阳光海岸、霓虹街机、柠檬海报与磷光终端](docs/screenshots/creative-themes.png)
 
 | 风格 | 浅色 | 深色 |
 | --- | --- | --- |
-| 经典 | Codex 浅色、暖白纸张、雾蓝、竹青、丁香雾 | Codex 深色、北境蓝灰、石墨黑、深焙咖啡、松烟墨绿 |
-| 创意 | 朱印书页、工程蓝图、柠檬海报、杂志专栏、博物手账 | 极光之夜、霓虹街机、磷光终端、黑曜鎏金、夜樱绀青 |
+| 经典（10） | Codex 浅色、暖白纸张、雾蓝、竹青、丁香雾 | Codex 深色、北境蓝灰、石墨黑、深焙咖啡、松烟墨绿 |
+| 创意（20） | 朱印书页、工程蓝图、柠檬海报、杂志专栏、博物手账、午后阳光、阳光海岸、宇治抹茶、包豪斯、玫瑰金笺 | 极光之夜、霓虹街机、磷光终端、黑曜鎏金、夜樱绀青、赛博 2077、渗透暗网、落日蒸气波、深海荧光、熔岩余烬 |
 
 ## GitLab 语法兼容性
 
-以下对照 [GitLab Flavored Markdown（GLFM）官方文档](https://docs.gitlab.com/user/markdown/)，说明 Folio `0.6.41` 本地离线预览时的支持情况（无需 GitLab 账号或 Token）。
+以下对照 [GitLab Flavored Markdown（GLFM）官方文档](https://docs.gitlab.com/user/markdown/)，说明 Folio `0.6.42` 本地离线预览时的支持情况（无需 GitLab 账号或 Token）。
 
 ### 正文与导航
 

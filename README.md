@@ -14,13 +14,13 @@ English | [简体中文](README.zh-CN.md)
 [![Open VSX](https://img.shields.io/open-vsx/v/weimingli/folio-markdown?label=Open%20VSX&color=2b5b84)](https://open-vsx.org/extension/weimingli/folio-markdown)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Local Markdown preview and in-place editor for VS Code (1.100+), compatible with GitLab Flavored Markdown (GLFM), with 20 curated themes, theme-aware Mermaid diagrams, and a built-in rendered & source Diff viewer.
+Local Markdown preview and in-place editor for VS Code (1.100+), compatible with GitLab Flavored Markdown (GLFM), with 30 curated themes, theme-aware Mermaid diagrams, and a built-in rendered & source Diff viewer.
 
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=weimingli.folio-markdown) · [Open VSX](https://open-vsx.org/extension/weimingli/folio-markdown) · [GLFM Spec](https://docs.gitlab.com/user/markdown/) · [GLFM Compatibility](#gitlab-flavored-markdown-compatibility)
 
 ## Preview
 
-**Editorial Reading & Theme-Aware Mermaid Diagrams** — 20 classic and creative light/dark themes that synchronize typography, tables, code blocks, alerts, and Mermaid diagrams, with instant `EN / 中文` UI switching.
+**Editorial Reading & Theme-Aware Mermaid Diagrams** — 30 classic and creative light/dark themes that synchronize typography, tables, code blocks, alerts, and Mermaid diagrams, with instant `EN / 中文` UI switching.
 
 ![Service architecture overview with theme-aware Mermaid diagram in Paper theme](docs/screenshots/overview-mermaid.png)
 
@@ -136,18 +136,18 @@ You can toggle individual rules or add custom ordered literal replacements in `s
 
 ### Themes
 
-Select from **Auto (Follow VS Code)** or 20 curated themes via the toolbar (`folio.theme`). Classic themes share clean editorial typography; creative themes customize headings, quotes, tables, code blocks, and Mermaid palettes.
+Select from **Auto (Follow VS Code)** or 30 curated themes via the toolbar (`folio.theme`). Classic themes share clean editorial typography; creative themes customize backgrounds, headings, quotes, tables, code blocks, and Mermaid palettes.
 
-![Creative themes gallery: Blueprint, Neon, Lemon, Aurora, Seal, and Terminal](docs/screenshots/creative-themes.png)
+![Creative themes gallery: Blueprint, Cyber 2077, Sunbeam, Red Team, Riviera, Neon, Lemon, and Terminal](docs/screenshots/creative-themes.png)
 
 | Style | Light | Dark |
 | --- | --- | --- |
-| Classic | Codex Light, Paper, Mist, Sage, Lilac | Codex Dark, Nord, Graphite, Espresso, Moss |
-| Creative | Seal, Blueprint, Lemon, Editorial, Botanical | Aurora, Neon, Terminal, Obsidian, Sakura |
+| Classic (10) | Codex Light, Paper, Mist, Sage, Lilac | Codex Dark, Nord, Graphite, Espresso, Moss |
+| Creative (20) | Seal, Blueprint, Lemon, Editorial, Botanical, Sunbeam, Riviera, Matcha, Bauhaus, Rosewood | Aurora, Neon, Terminal, Obsidian, Sakura, Cyber 2077, Red Team, Synthwave, Abyss, Ember |
 
 ## GitLab Flavored Markdown Compatibility
 
-Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.41` (offline, no GitLab account or token required).
+Local rendering status against the [GitLab Flavored Markdown (GLFM) documentation](https://docs.gitlab.com/user/markdown/) for Folio `0.6.42` (offline, no GitLab account or token required).
 
 ### Prose & Navigation
 
