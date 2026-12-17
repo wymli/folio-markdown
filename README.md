@@ -40,6 +40,17 @@ Local Markdown preview and in-place editor for VS Code (1.100+), compatible with
 
 ![Rendered diff with word highlights, table diff, and Mermaid comparison in Mist theme](docs/screenshots/diff-rendered.png)
 
+## Themes
+
+Select from **Auto (Follow VS Code)** or 30 curated themes via the toolbar (`folio.theme`). Classic themes share clean editorial typography; creative themes customize backgrounds, headings, quotes, tables, code blocks, and Mermaid palettes.
+
+![Creative themes gallery: Blueprint, Cyber 2077, Sunbeam, Red Team, Riviera, Neon, Lemon, and Terminal](docs/screenshots/creative-themes.png)
+
+| Style | Light | Dark |
+| --- | --- | --- |
+| Classic (10) | Codex Light, Paper, Mist, Sage, Lilac | Codex Dark, Nord, Graphite, Espresso, Moss |
+| Creative (20) | Seal, Blueprint, Lemon, Editorial, Botanical, Sunbeam, Riviera, Matcha, Bauhaus, Rosewood | Aurora, Neon, Terminal, Obsidian, Sakura, Cyber 2077, Red Team, Synthwave, Abyss, Ember |
+
 ## Installation
 
 ### VS Code Marketplace
@@ -133,17 +144,6 @@ You can toggle individual rules or add custom ordered literal replacements in `s
 - **GitLab Alerts**: Supports `> [!note]`, `> [!tip]`, `> [!important]`, `> [!caution]`, and `> [!warning]`, with hover type switching and custom titles.
 - **Heading Folding & `<details>` Blocks**: Fold any `H1`–`H6` section locally (state persisted per workspace without modifying Markdown) or wrap blocks/sections into GitLab `<details><summary>` blocks.
 - **Outline Sidebar & Export TOC**: Auto-generated left sidebar outline with click-to-jump and **Export to Top**, writing or idempotently updating a GitLab-compatible Markdown table of contents below Front Matter.
-
-### Themes
-
-Select from **Auto (Follow VS Code)** or 30 curated themes via the toolbar (`folio.theme`). Classic themes share clean editorial typography; creative themes customize backgrounds, headings, quotes, tables, code blocks, and Mermaid palettes.
-
-![Creative themes gallery: Blueprint, Cyber 2077, Sunbeam, Red Team, Riviera, Neon, Lemon, and Terminal](docs/screenshots/creative-themes.png)
-
-| Style | Light | Dark |
-| --- | --- | --- |
-| Classic (10) | Codex Light, Paper, Mist, Sage, Lilac | Codex Dark, Nord, Graphite, Espresso, Moss |
-| Creative (20) | Seal, Blueprint, Lemon, Editorial, Botanical, Sunbeam, Riviera, Matcha, Bauhaus, Rosewood | Aurora, Neon, Terminal, Obsidian, Sakura, Cyber 2077, Red Team, Synthwave, Abyss, Ember |
 
 ## GitLab Flavored Markdown Compatibility
 
