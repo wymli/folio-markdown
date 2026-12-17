@@ -22,6 +22,7 @@ import { bindTableMenu } from './table-menu.js';
 import { bindListMenu, getRemoveItemLabel } from './list-menu.js';
 import { bindImageActions } from './image-actions.js';
 import { bindDiffView } from './diff-view.js';
+import { bindEmojiPicker } from './emoji-picker.js';
 import { locatePreviewCaret } from './source-location.js';
 import { applyStaticI18n, getLocale, getThemeGroupLabel, getThemeLabel, setLocale, t } from './i18n.js';
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -153,6 +154,38 @@ const disclosures = bindDisclosures(content, get, {
     const id = ++serial;
     copyTarget = { id, x: bounds.left + bounds.width / 2, y: bounds.bottom };
     send({ type: 'copySelection', id, text });
+  },
+});
+
+function getActiveEditableField() {
+  const el = document.activeElement;
+  if (!el || el.disabled || el.readOnly) return null;
+  if (!el.matches('#content textarea, #content input, #dock textarea, #details-editor input, #details-editor textarea')) return null;
+  return el;
+}
+
+function insertTextAtCaret(field, text) {
+  field.focus({ preventScroll: true });
+  const start = field.selectionStart ?? field.value.length;
+  const end = field.selectionEnd ?? start;
+  if (!document.execCommand('insertText', false, text)) {
+    field.setRangeText(text, start, end, 'end');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+
+const emojiPicker = bindEmojiPicker(get, {
+  canInsert: () => !!getActiveEditableField(),
+  onSelect(glyph, rect) {
+    const field = getActiveEditableField();
+    if (field) {
+      insertTextAtCaret(field, glyph);
+      showCopyBanner(rect.left + rect.width / 2, rect.top, t('emoji.inserted', { emoji: glyph }));
+      return;
+    }
+    const id = ++serial;
+    copyTarget = { id, x: rect.left + rect.width / 2, y: rect.top, label: t('emoji.copied', { emoji: glyph }) };
+    send({ type: 'copySelection', id, text: glyph });
   },
 });
 
@@ -711,17 +744,15 @@ function deferSingleClick(target, action) {
 }
 
 function clearCopyStatus() {
-  if (!copyTarget) return;
   copyTarget = undefined;
   clearTimeout(copyTimer);
   copyStatus.textContent = '';
   copyStatus.removeAttribute('data-error');
 }
 
-function showCopyResult({ id, error }) {
-  if (!copyTarget || id !== copyTarget.id) return;
-  const { x, y } = copyTarget;
-  let message = error ? t('status.copyFailed') : t('status.copied');
+function showCopyBanner(x, y, text, error = false) {
+  clearTimeout(copyTimer);
+  let message = text;
   // 区分连续的相同提示，便于屏幕阅读器逐次播报。
   if (message === lastCopyMessage) message += '\u00A0';
   lastCopyMessage = message;
@@ -734,6 +765,12 @@ function showCopyResult({ id, error }) {
   copyStatus.style.left = left + 'px';
   copyStatus.style.top = (above >= bounds.top ? above : y + 16) + 'px';
   copyTimer = setTimeout(clearCopyStatus, error ? 3000 : 1500);
+}
+
+function showCopyResult({ id, error }) {
+  if (!copyTarget || id !== copyTarget.id) return;
+  const { x, y, label } = copyTarget;
+  showCopyBanner(x, y, error ? t('status.copyFailed') : (label || t('status.copied')), !!error);
 }
 
 function scheduleCellCopy(event, cell) {
@@ -1516,6 +1553,7 @@ function applyLocale(nextLocale) {
   sections.refreshLocale();
   alerts.refreshLocale();
   disclosures.refreshLocale();
+  emojiPicker.refreshLocale();
   refreshRenderedLocale();
   diffView.refreshLocale();
 }

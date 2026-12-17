@@ -51,6 +51,21 @@ Description: Markdown 阅读与就地编辑视图。
   <div id="workspace">
   <span id="action-status" role="status"></span>
   <span id="copy-status" role="status"></span>
+  <button type="button" id="emoji-trigger" popovertarget="emoji-panel" aria-expanded="false" aria-label="常用 Emoji" title="常用 Emoji" data-i18n-aria="emoji.triggerTitle" data-i18n-title="emoji.triggerTitle">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5"/>
+      <path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/>
+      <circle cx="9" cy="10" r=".9" fill="currentColor" stroke="none"/>
+      <circle cx="15" cy="10" r=".9" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+  <div id="emoji-panel" popover="auto" role="group" aria-label="常用 Emoji" data-i18n-aria="emoji.panelTitle">
+    <header class="emoji-panel-head">
+      <strong data-i18n="emoji.panelTitle">常用 Emoji</strong>
+      <span data-i18n="emoji.panelHint">点击复制</span>
+    </header>
+    <div id="emoji-groups"></div>
+  </div>
   <nav id="outline" aria-label="文档目录" data-i18n-aria="toc.aria" hidden>
     <header class="outline-head">
       <strong data-i18n="toc.title">目录</strong>

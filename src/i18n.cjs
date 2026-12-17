@@ -34,6 +34,18 @@ const THEME_GROUP_KEYS = {
 
 const MESSAGES = {
   'zh-CN': {
+    // 常用 Emoji 复制面板
+    'emoji.triggerTitle': '常用 Emoji',
+    'emoji.panelTitle': '常用 Emoji',
+    'emoji.panelHint': '点击复制',
+    'emoji.panelHintInsert': '点击插入',
+    'emoji.group.status': '状态与结论',
+    'emoji.group.callout': '标注与提醒',
+    'emoji.group.engineering': '工程与文档',
+    'emoji.group.indicator': '方向与标记',
+    'emoji.copied': '已复制 {emoji}',
+    'emoji.inserted': '已插入 {emoji}',
+
     // 顶部工具栏
     'toolbar.viewGroup': '文档视图',
     'toolbar.render': '渲染',
@@ -222,7 +234,7 @@ const MESSAGES = {
     'block.menuTitle': '{unit}操作',
     'block.moveUp': '上移{unit}',
     'block.moveDown': '下移{unit}',
-    'block.duplicate': '复制一份',
+    'block.duplicate': '创建副本',
     'block.copyMarkdown': '复制 Markdown',
     'block.delete': '删除{unit}',
     'block.markdownLabel': '整块 Markdown',
@@ -372,6 +384,18 @@ const MESSAGES = {
   },
 
   en: {
+    // Quick Emoji copy panel
+    'emoji.triggerTitle': 'Quick Emoji',
+    'emoji.panelTitle': 'Quick Emoji',
+    'emoji.panelHint': 'Click to copy',
+    'emoji.panelHintInsert': 'Click to insert',
+    'emoji.group.status': 'Status',
+    'emoji.group.callout': 'Callouts',
+    'emoji.group.engineering': 'Engineering',
+    'emoji.group.indicator': 'Indicators',
+    'emoji.copied': 'Copied {emoji}',
+    'emoji.inserted': 'Inserted {emoji}',
+
     // Toolbar
     'toolbar.viewGroup': 'Document view',
     'toolbar.render': 'Rendered',

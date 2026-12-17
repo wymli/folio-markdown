@@ -65,6 +65,49 @@ button:hover, select:hover { background-color: var(--soft); }
 }
 select { max-width: 135px; padding: 3px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
 #workspace { position: relative; flex: 1; display: flex; min-height: 0; }
+#emoji-trigger {
+  position: absolute; z-index: 4; inset-block-end: 18px; inset-inline-end: 22px;
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 9px;
+  box-shadow: 0 2px 10px #0001; transition: color .12s, border-color .12s, background-color .12s, box-shadow .12s;
+}
+#emoji-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--accent); border-color: var(--accent); background: var(--soft); box-shadow: 0 4px 14px #0002;
+}
+#emoji-panel {
+  width: 288px; max-width: calc(100vw - 24px); padding: 10px;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 28px #0003; font-size: 12px;
+}
+@supports (position-area: block-start) {
+  #emoji-panel {
+    inset: auto; margin: 0 0 8px 0;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+@supports not (position-area: block-start) {
+  #emoji-panel { position: fixed; inset: auto 22px 60px auto; margin: 0; }
+}
+.emoji-panel-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+.emoji-panel-head strong { font-size: 12px; font-weight: 600; color: var(--fg); }
+.emoji-panel-head span { font-size: 11px; color: var(--muted); }
+#emoji-groups { display: flex; flex-direction: column; gap: 8px; }
+.emoji-group-title { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+.emoji-item {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 17px; line-height: 1; transition: background-color .1s, border-color .1s, transform .1s;
+}
+.emoji-item:is(:hover, :focus-visible) {
+  background: var(--soft); border-color: var(--accent); transform: scale(1.1);
+}
+.emoji-item:active { transform: scale(.96); }
 #outline { flex: 0 0 clamp(216px, 18vw, 290px); min-width: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--line); background: var(--bg); }
 .outline-head { display: flex; align-items: center; gap: 4px; padding: 16px 10px 10px; white-space: nowrap; }
 .outline-head strong { margin-inline-end: auto; font-size: 14px; }
